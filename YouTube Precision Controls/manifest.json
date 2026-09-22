@@ -1,0 +1,17 @@
+{
+    "manifest_version": 3,
+    "name": "YouTube Precision Controls",
+    "version": "1.2",
+    "description": "Custom keybinds for 2.5s seeking, 10% volume steps, quick playback speeds, and a persistent progress bar.",
+    "content_scripts": [
+        {
+            "matches": [
+                "*://*.youtube.com/*"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "world": "MAIN"
+        }
+    ]
+}

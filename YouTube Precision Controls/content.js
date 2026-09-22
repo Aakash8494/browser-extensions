@@ -17,7 +17,6 @@ document.addEventListener('keydown', function (e) {
         return;
     }
 
-    // List of keys we want to override (Removed spacebar so YouTube can handle it naturally)
     const activeKeys = [
         'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
         'z', 'Z', 'x', 'X', 'c', 'C', 'v', 'V',
@@ -26,8 +25,9 @@ document.addEventListener('keydown', function (e) {
 
     if (!activeKeys.includes(e.key)) return;
 
-    const video = document.querySelector('video');
-    if (!video) return;
+    // Grab YouTube's internal player API instead of the raw <video> element
+    const player = document.getElementById('movie_player');
+    if (!player) return;
 
     // Block YouTube's normal behavior for our specific keys
     e.preventDefault();
@@ -35,35 +35,35 @@ document.addEventListener('keydown', function (e) {
 
     // Configuration settings
     const SEEK_STEP = 2.5;
-    const VOLUME_STEP = 0.10; // Increased from 0.05 (5%) to 0.10 (10%)
+    const VOLUME_STEP = 10; // YouTube API uses a 0-100 scale, not 0.0 to 1.0
 
     // Execute actions based on the key pressed
     switch (e.key) {
         case 'ArrowLeft':
-            video.currentTime = Math.max(0, video.currentTime - SEEK_STEP);
+            player.seekBy(-SEEK_STEP);
             break;
         case 'ArrowRight':
-            video.currentTime = Math.min(video.duration, video.currentTime + SEEK_STEP);
+            player.seekBy(SEEK_STEP);
             break;
         case 'ArrowUp':
-            video.volume = Math.min(1.0, video.volume + VOLUME_STEP);
+            player.setVolume(Math.min(100, player.getVolume() + VOLUME_STEP));
             break;
         case 'ArrowDown':
-            video.volume = Math.max(0.0, video.volume - VOLUME_STEP);
+            player.setVolume(Math.max(0, player.getVolume() - VOLUME_STEP));
             break;
 
         // --- Playback Speed Controls ---
         case 'z': case 'Z':
-            video.playbackRate = 1.0;
+            player.setPlaybackRate(1.0);
             break;
         case 'x': case 'X':
-            video.playbackRate = 1.25;
+            player.setPlaybackRate(1.25);
             break;
         case 'c': case 'C':
-            video.playbackRate = 1.5;
+            player.setPlaybackRate(1.5);
             break;
         case 'v': case 'V':
-            video.playbackRate = 2.0;
+            player.setPlaybackRate(2.0);
             break;
 
         // --- Toggles ---
