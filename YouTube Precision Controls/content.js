@@ -72,11 +72,13 @@ document.addEventListener('keydown', function (e) {
     e.stopImmediatePropagation();
 
     const VOLUME_STEP = 10; 
+    const currentTime = player.getCurrentTime(); // Get current timestamp
 
     switch (e.key) {
         // --- ONE HAND CONTROLS (Left Hand) ---
         case 'z': case 'Z':
-            player.seekBy(-4); 
+            // Use seekTo with "true" to force a server state sync
+            player.seekTo(Math.max(0, currentTime - 4), true); 
             break;
         case 'x': case 'X':
             player.setPlaybackRate(1.0); 
@@ -88,7 +90,7 @@ document.addEventListener('keydown', function (e) {
             player.setPlaybackRate(2.0); 
             break;
         case ' ': 
-            if (e.repeat) return; // Prevent rapid toggling if key is held down
+            if (e.repeat) return; 
             if (player.getPlayerState() === 1) { 
                 player.pauseVideo();
             } else {
@@ -109,10 +111,11 @@ document.addEventListener('keydown', function (e) {
 
         // --- ORIGINAL ARROW CONTROLS ---
         case 'ArrowLeft':
-            player.seekBy(-2.5);
+            player.seekTo(Math.max(0, currentTime - 2.5), true);
             break;
         case 'ArrowRight':
-            player.seekBy(2.5);
+            // No need for Math.max on forward seeks, YT handles over-seeking automatically
+            player.seekTo(currentTime + 2.5, true);
             break;
         case 'ArrowUp':
             player.setVolume(Math.min(100, player.getVolume() + VOLUME_STEP));
