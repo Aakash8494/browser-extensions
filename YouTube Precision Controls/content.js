@@ -6,10 +6,11 @@ style.textContent = `
         opacity: 1 !important;
     }
 
-    /* Unhook / Focus Mode */
-    body.unhooked-mode #secondary, 
-    body.unhooked-mode #comments,  
-    body.unhooked-mode #related {
+    /* Unhook / Focus Mode - FIXED to preserve transcript */
+    body.unhooked-mode ytd-watch-next-secondary-results-renderer, /* Sidebar recommendations */
+    body.unhooked-mode ytd-rich-grid-renderer,                    /* Homepage grid */
+    body.unhooked-mode #comments                                  /* Comments section */
+    {
         display: none !important;
     }
 
@@ -118,7 +119,7 @@ document.addEventListener('keydown', function (e) {
     const key = e.key.toLowerCase();
     const activeKeys = [
         'arrowleft', 'arrowright', 'arrowup', 'arrowdown',
-        'z', 'x', 'c', 'v', 's', 'd', 'q', // Left hand cluster
+        'z', 'x', 'c', 'v', 'a', 's', 'q', // Left hand cluster
         'p', 't', 'u', 'i', ' '            // Toggles
     ];
 
@@ -137,35 +138,36 @@ document.addEventListener('keydown', function (e) {
 
     switch (key) {
         // --- ONE HAND CONTROLS (Left Hand) ---
-        case 'z': 
+        case 'z': // Seek Back
             player.seekTo(Math.max(0, currentTime - 4), true); 
             break;
-        case 'x': 
+        case 'v': // Seek Forward
+            player.seekTo(currentTime + 4, true); 
+            break;
+        case 'x': // Speed Normal
             player.setPlaybackRate(1.0); 
             showToast('Speed: 1.0x');
             break;
-        case 'c': 
-            player.setPlaybackRate(1.5); 
-            showToast('Speed: 1.5x');
-            break;
-        case 'v': 
-            player.setPlaybackRate(2.0); 
-            showToast('Speed: 2.0x');
-            break;
-        case 's': // Granular Speed Down
-            newRate = Math.max(0.25, player.getPlaybackRate() - 0.25);
+        case 'c': // Speed Toggle (1.5x / 2.0x)
+            newRate = player.getPlaybackRate() === 1.5 ? 2.0 : 1.5;
             player.setPlaybackRate(newRate);
             showToast(`Speed: ${newRate}x`);
             break;
-        case 'd': // Granular Speed Up
-            newRate = Math.min(2.0, player.getPlaybackRate() + 0.25);
-            player.setPlaybackRate(newRate);
-            showToast(`Speed: ${newRate}x`);
+        case 'a': // Volume Down
+            newVol = Math.max(0, player.getVolume() - VOLUME_STEP);
+            player.setVolume(newVol);
+            showToast(`Volume: ${Math.round(newVol)}%`);
+            break;
+        case 's': // Volume Up
+            newVol = Math.min(100, player.getVolume() + VOLUME_STEP);
+            player.setVolume(newVol);
+            if (player.isMuted()) player.unMute();
+            showToast(`Volume: ${Math.round(newVol)}%`);
             break;
         case 'q': // Screenshot
             captureVideoFrame(player);
             break;
-        case ' ': 
+        case ' ': // Play / Pause
             if (e.repeat) return; 
             if (player.getPlayerState() === 1) { 
                 player.pauseVideo();
@@ -192,7 +194,7 @@ document.addEventListener('keydown', function (e) {
             togglePiP(player);
             break;
 
-        // --- ARROW CONTROLS ---
+        // --- ARROW CONTROLS (Preserved for redundancy) ---
         case 'arrowleft':
             player.seekTo(Math.max(0, currentTime - 2.5), true);
             break;
