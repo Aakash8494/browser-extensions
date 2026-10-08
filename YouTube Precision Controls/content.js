@@ -140,9 +140,11 @@ document.addEventListener('keydown', function (e) {
         // --- ONE HAND CONTROLS (Left Hand) ---
         case 'z': // Seek Back
             player.seekTo(Math.max(0, currentTime - 4), true); 
+            showToast('⏪ -4s');
             break;
         case 'v': // Seek Forward
             player.seekTo(currentTime + 4, true); 
+            showToast('⏩ +4s');
             break;
         case 'x': // Speed Normal
             player.setPlaybackRate(1.0); 
@@ -197,9 +199,11 @@ document.addEventListener('keydown', function (e) {
         // --- ARROW CONTROLS (Preserved for redundancy) ---
         case 'arrowleft':
             player.seekTo(Math.max(0, currentTime - 2.5), true);
+            showToast('⏪ -2.5s');
             break;
         case 'arrowright':
             player.seekTo(currentTime + 2.5, true);
+            showToast('⏩ +2.5s');
             break;
         case 'arrowup':
             newVol = Math.min(100, player.getVolume() + VOLUME_STEP);
