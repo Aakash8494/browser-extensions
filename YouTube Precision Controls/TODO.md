@@ -1,15 +1,3 @@
-toggle transcript
+something weird happens with seeking when i comeback after time and play its like it sinks with server and sends be banck to a random time in video in the past
 
-toggle unhook like effect
-hide all except like
-top bar
-video and transcripts stuff
-chapters stuff
-
-and main thing like
-one hand control ...
-z - go back 4 sec
-x - 1x
-c - 1.5x
-v - 2x
-space bar - play pause
+our seekers ot 2.5 sec and 4 sec are not sinking to server ...
