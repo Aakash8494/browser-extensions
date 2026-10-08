@@ -1,3 +1,0 @@
-something weird happens with seeking when i comeback after time and play its like it sinks with server and sends be banck to a random time in video in the past
-
-our seekers ot 2.5 sec and 4 sec are not sinking to server ...

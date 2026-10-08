@@ -9,28 +9,88 @@ style.textContent = `
     /* Unhook / Focus Mode */
     body.unhooked-mode #secondary, 
     body.unhooked-mode #comments,  
-    body.unhooked-mode #related    
-    {
+    body.unhooked-mode #related {
         display: none !important;
+    }
+
+    /* Custom Toast Notification */
+    #custom-yt-toast {
+        position: fixed;
+        top: 10%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.75);
+        color: white;
+        padding: 10px 24px;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: 500;
+        font-family: 'Roboto', sans-serif;
+        z-index: 9999;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease-in-out;
+        backdrop-filter: blur(4px);
     }
 `;
 document.head.appendChild(style);
 
 // --- 2. Helper Functions ---
+function showToast(text) {
+    let toast = document.getElementById('custom-yt-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'custom-yt-toast';
+        document.body.appendChild(toast);
+    }
+    toast.textContent = text;
+    toast.style.opacity = 1;
+    
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => { toast.style.opacity = 0; }, 1200);
+}
+
 function toggleTranscript() {
     const transcriptPanel = document.querySelector('ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"]');
-    
     if (transcriptPanel && transcriptPanel.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED') {
         const closeBtn = transcriptPanel.querySelector('button#close-button, #visibility-button button');
         if (closeBtn) closeBtn.click();
+        showToast('Transcript Closed');
     } else {
         const openBtn = document.querySelector('ytd-video-description-transcript-section-renderer button, button[aria-label="Show transcript"]');
-        if (openBtn) openBtn.click();
+        if (openBtn) {
+            openBtn.click();
+            showToast('Transcript Opened');
+        }
+    }
+}
+
+function captureVideoFrame(player) {
+    const video = player.querySelector('video');
+    if (!video) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    const link = document.createElement('a');
+    link.download = `YouTube-Capture-${Math.floor(player.getCurrentTime())}s.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Screenshot Saved 📸');
+}
+
+function togglePiP(player) {
+    const video = player.querySelector('video');
+    if (!video) return;
+    if (document.pictureInPictureElement) {
+        document.exitPictureInPicture();
+    } else if (document.pictureInPictureEnabled) {
+        video.requestPictureInPicture();
     }
 }
 
 // --- 3. Eat KeyUp Events for Spacebar ---
-// This stops YouTube from repausing the video when you let go of the spacebar
 document.addEventListener('keyup', function (e) {
     const activeElement = document.activeElement;
     if (activeElement && (activeElement.tagName.toLowerCase() === 'input' ||
@@ -55,73 +115,100 @@ document.addEventListener('keydown', function (e) {
         return;
     }
 
+    const key = e.key.toLowerCase();
     const activeKeys = [
-        'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-        'z', 'Z', 'x', 'X', 'c', 'C', 'v', 'V',
-        'p', 'P', 't', 'T', 'u', 'U', ' ' 
+        'arrowleft', 'arrowright', 'arrowup', 'arrowdown',
+        'z', 'x', 'c', 'v', 's', 'd', 'q', // Left hand cluster
+        'p', 't', 'u', 'i', ' '            // Toggles
     ];
 
-    if (!activeKeys.includes(e.key)) return;
+    if (!activeKeys.includes(key)) return;
 
     const player = document.getElementById('movie_player');
     if (!player) return;
 
-    // Block YouTube's normal behavior IMMEDIATELY
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
 
     const VOLUME_STEP = 10; 
-    const currentTime = player.getCurrentTime(); // Get current timestamp
+    const currentTime = player.getCurrentTime(); 
+    let newRate, newVol;
 
-    switch (e.key) {
+    switch (key) {
         // --- ONE HAND CONTROLS (Left Hand) ---
-        case 'z': case 'Z':
-            // Use seekTo with "true" to force a server state sync
+        case 'z': 
             player.seekTo(Math.max(0, currentTime - 4), true); 
             break;
-        case 'x': case 'X':
+        case 'x': 
             player.setPlaybackRate(1.0); 
+            showToast('Speed: 1.0x');
             break;
-        case 'c': case 'C':
+        case 'c': 
             player.setPlaybackRate(1.5); 
+            showToast('Speed: 1.5x');
             break;
-        case 'v': case 'V':
+        case 'v': 
             player.setPlaybackRate(2.0); 
+            showToast('Speed: 2.0x');
+            break;
+        case 's': // Granular Speed Down
+            newRate = Math.max(0.25, player.getPlaybackRate() - 0.25);
+            player.setPlaybackRate(newRate);
+            showToast(`Speed: ${newRate}x`);
+            break;
+        case 'd': // Granular Speed Up
+            newRate = Math.min(2.0, player.getPlaybackRate() + 0.25);
+            player.setPlaybackRate(newRate);
+            showToast(`Speed: ${newRate}x`);
+            break;
+        case 'q': // Screenshot
+            captureVideoFrame(player);
             break;
         case ' ': 
             if (e.repeat) return; 
             if (player.getPlayerState() === 1) { 
                 player.pauseVideo();
+                showToast('Paused');
             } else {
                 player.playVideo();
+                showToast('Playing');
             }
             break;
 
         // --- TOGGLES ---
-        case 'u': case 'U':
+        case 'u': 
             document.body.classList.toggle('unhooked-mode');
+            showToast(document.body.classList.contains('unhooked-mode') ? 'Focus Mode: ON' : 'Focus Mode: OFF');
             break;
-        case 't': case 'T':
+        case 't': 
             toggleTranscript();
             break;
-        case 'p': case 'P':
+        case 'p': 
             document.body.classList.toggle('show-persistent-progress');
+            showToast(document.body.classList.contains('show-persistent-progress') ? 'Progress Bar: Persistent' : 'Progress Bar: Auto-hide');
+            break;
+        case 'i':
+            togglePiP(player);
             break;
 
-        // --- ORIGINAL ARROW CONTROLS ---
-        case 'ArrowLeft':
+        // --- ARROW CONTROLS ---
+        case 'arrowleft':
             player.seekTo(Math.max(0, currentTime - 2.5), true);
             break;
-        case 'ArrowRight':
-            // No need for Math.max on forward seeks, YT handles over-seeking automatically
+        case 'arrowright':
             player.seekTo(currentTime + 2.5, true);
             break;
-        case 'ArrowUp':
-            player.setVolume(Math.min(100, player.getVolume() + VOLUME_STEP));
+        case 'arrowup':
+            newVol = Math.min(100, player.getVolume() + VOLUME_STEP);
+            player.setVolume(newVol);
+            if (player.isMuted()) player.unMute();
+            showToast(`Volume: ${Math.round(newVol)}%`);
             break;
-        case 'ArrowDown':
-            player.setVolume(Math.max(0, player.getVolume() - VOLUME_STEP));
+        case 'arrowdown':
+            newVol = Math.max(0, player.getVolume() - VOLUME_STEP);
+            player.setVolume(newVol);
+            showToast(`Volume: ${Math.round(newVol)}%`);
             break;
     }
 }, true);
