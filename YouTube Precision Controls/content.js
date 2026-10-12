@@ -119,8 +119,8 @@ document.addEventListener('keydown', function (e) {
     const key = e.key.toLowerCase();
     const activeKeys = [
         'arrowleft', 'arrowright', 'arrowup', 'arrowdown',
-        'z', 'x', 'c', 'v', 'a', 's', 'q', // Left hand cluster
-        'p', 't', 'u', 'i', ' '            // Toggles
+        'z', 'x', 'c', 'v', 'a', 's', 'd', 'q', // Left Hand Cluster
+        'p', 't', 'u', 'i', ' '                 // Toggles
     ];
 
     if (!activeKeys.includes(key)) return;
@@ -133,6 +133,7 @@ document.addEventListener('keydown', function (e) {
     e.stopImmediatePropagation();
 
     const VOLUME_STEP = 10; 
+    const SPEED_FINE_STEP = 0.05; 
     const currentTime = player.getCurrentTime(); 
     let newRate, newVol;
 
@@ -142,28 +143,35 @@ document.addEventListener('keydown', function (e) {
             player.seekTo(Math.max(0, currentTime - 4), true); 
             showToast('⏪ -4s');
             break;
-        case 'v': // Seek Forward
+        case 'v': // Forward Seek 4s
             player.seekTo(currentTime + 4, true); 
             showToast('⏩ +4s');
             break;
-        case 'x': // Speed Normal
-            player.setPlaybackRate(1.0); 
-            showToast('Speed: 1.0x');
+        case 'x': // Speed Toggle (1.0x / 1.25x)
+            newRate = player.getPlaybackRate() === 1.0 ? 1.25 : 1.0;
+            player.setPlaybackRate(newRate);
+            showToast(`Speed: ${newRate}x`);
             break;
         case 'c': // Speed Toggle (1.5x / 2.0x)
             newRate = player.getPlaybackRate() === 1.5 ? 2.0 : 1.5;
             player.setPlaybackRate(newRate);
             showToast(`Speed: ${newRate}x`);
             break;
+        case 's': // Fine Tune Speed Down
+            newRate = Math.max(0.1, player.getPlaybackRate() - SPEED_FINE_STEP);
+            newRate = Number(newRate.toFixed(2)); // Prevents floating point math errors
+            player.setPlaybackRate(newRate);
+            showToast(`Speed: ${newRate}x`);
+            break;
+        case 'd': // Fine Tune Speed Up
+            newRate = player.getPlaybackRate() + SPEED_FINE_STEP;
+            newRate = Number(newRate.toFixed(2));
+            player.setPlaybackRate(newRate);
+            showToast(`Speed: ${newRate}x`);
+            break;
         case 'a': // Volume Down
             newVol = Math.max(0, player.getVolume() - VOLUME_STEP);
             player.setVolume(newVol);
-            showToast(`Volume: ${Math.round(newVol)}%`);
-            break;
-        case 's': // Volume Up
-            newVol = Math.min(100, player.getVolume() + VOLUME_STEP);
-            player.setVolume(newVol);
-            if (player.isMuted()) player.unMute();
             showToast(`Volume: ${Math.round(newVol)}%`);
             break;
         case 'q': // Screenshot
