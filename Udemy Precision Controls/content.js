@@ -21,7 +21,6 @@ style.textContent = `
     }
 `;
 
-// Safely append styles
 if (document.head) {
     document.head.appendChild(style);
 } else {
@@ -30,7 +29,6 @@ if (document.head) {
 
 // --- 2. Helper Functions ---
 function showToast(text) {
-    // Failsafe in case Udemy's SPA navigation temporarily removes the body
     let target = document.body || document.documentElement;
     if (!target) return; 
 
@@ -47,15 +45,11 @@ function showToast(text) {
     window.toastTimer = setTimeout(() => { toast.style.opacity = 0; }, 1200);
 }
 
-// Aggressively hunt for the active video element
 function getActiveVideo() {
     const videos = Array.from(document.querySelectorAll('video'));
     if (videos.length === 0) return null;
 
-    // Try to find one that is actually visible on the screen
     let activeVideo = videos.find(v => v.offsetWidth > 0 && v.offsetHeight > 0);
-    
-    // If Udemy is hiding the dimensions via CSS, fallback to the most recently created video
     if (!activeVideo) {
         activeVideo = videos[videos.length - 1]; 
     }
@@ -78,6 +72,9 @@ function captureVideoFrame(video) {
         showToast('Screenshot Failed');
     }
 }
+
+// Global variable to lock in our custom speed and prevent Udemy overrides
+let lockedSpeed = null;
 
 // --- 3. Persistent Left-Hand Keybinds ---
 window.addEventListener('keydown', function (e) {
@@ -117,24 +114,24 @@ window.addEventListener('keydown', function (e) {
             break;
         case 'x': // Speed Toggle (1.0x / 1.25x)
             newRate = video.playbackRate === 1.0 ? 1.25 : 1.0;
-            video.playbackRate = newRate;
+            video.playbackRate = lockedSpeed = newRate;
             showToast(`Speed: ${newRate}x`);
             break;
         case 'c': // Speed Toggle (1.5x / 2.0x)
             newRate = video.playbackRate === 1.5 ? 2.0 : 1.5;
-            video.playbackRate = newRate;
+            video.playbackRate = lockedSpeed = newRate;
             showToast(`Speed: ${newRate}x`);
             break;
         case 's': // Fine Tune Speed Down
             newRate = Math.max(0.1, video.playbackRate - SPEED_FINE_STEP);
             newRate = Number(newRate.toFixed(2));
-            video.playbackRate = newRate;
+            video.playbackRate = lockedSpeed = newRate;
             showToast(`Speed: ${newRate}x`);
             break;
         case 'd': // Fine Tune Speed Up
             newRate = video.playbackRate + SPEED_FINE_STEP;
             newRate = Number(newRate.toFixed(2));
-            video.playbackRate = newRate;
+            video.playbackRate = lockedSpeed = newRate;
             showToast(`Speed: ${newRate}x`);
             break;
         case 'a': // Volume Down
@@ -149,8 +146,15 @@ window.addEventListener('keydown', function (e) {
             if (e.repeat) return; 
             if (video.paused) { 
                 video.play();
+                // Re-apply the locked speed instantly, and again 100ms later to beat Udemy's state sync
+                if (lockedSpeed !== null) {
+                    video.playbackRate = lockedSpeed;
+                    setTimeout(() => { video.playbackRate = lockedSpeed; }, 100);
+                }
                 showToast('Playing');
             } else {
+                // Save the current speed before pausing just in case it was changed manually via the UI
+                lockedSpeed = video.playbackRate;
                 video.pause();
                 showToast('Paused');
             }
