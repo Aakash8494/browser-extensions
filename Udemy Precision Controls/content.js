@@ -73,10 +73,27 @@ function captureVideoFrame(video) {
     }
 }
 
-// Global variable to lock in our custom speed and prevent Udemy overrides
+// --- 3. Persistent Speed Enforcement ---
 let lockedSpeed = null;
 
-// --- 3. Persistent Left-Hand Keybinds ---
+// Trap Udemy trying to reset the speed on the current video
+window.addEventListener('ratechange', function(e) {
+    if (lockedSpeed !== null && e.target && e.target.tagName === 'VIDEO') {
+        if (e.target.playbackRate !== lockedSpeed) {
+            e.target.playbackRate = lockedSpeed;
+        }
+    }
+}, true); // 'true' uses the capture phase to intercept the event immediately
+
+// Trap new videos loading and force the locked speed onto them
+window.addEventListener('loadeddata', function(e) {
+    if (lockedSpeed !== null && e.target && e.target.tagName === 'VIDEO') {
+        e.target.playbackRate = lockedSpeed;
+    }
+}, true);
+
+
+// --- 4. Persistent Left-Hand Keybinds ---
 window.addEventListener('keydown', function (e) {
     const activeElement = document.activeElement;
     if (activeElement && (
@@ -104,56 +121,58 @@ window.addEventListener('keydown', function (e) {
     let newRate, newVol;
 
     switch (key) {
-        case 'z': // Seek Back
+        case 'z': 
             video.currentTime = Math.max(0, video.currentTime - 4); 
             showToast('⏪ -4s');
             break;
-        case 'v': // Forward Seek 4s
+        case 'v': 
             video.currentTime += 4; 
             showToast('⏩ +4s');
             break;
-        case 'x': // Speed Toggle (1.0x / 1.25x)
+        case 'x': 
             newRate = video.playbackRate === 1.0 ? 1.25 : 1.0;
-            video.playbackRate = lockedSpeed = newRate;
+            lockedSpeed = newRate; 
+            video.playbackRate = newRate;
             showToast(`Speed: ${newRate}x`);
             break;
-        case 'c': // Speed Toggle (1.5x / 2.0x)
+        case 'c': 
             newRate = video.playbackRate === 1.5 ? 2.0 : 1.5;
-            video.playbackRate = lockedSpeed = newRate;
+            lockedSpeed = newRate;
+            video.playbackRate = newRate;
             showToast(`Speed: ${newRate}x`);
             break;
-        case 's': // Fine Tune Speed Down
+        case 's': 
             newRate = Math.max(0.1, video.playbackRate - SPEED_FINE_STEP);
             newRate = Number(newRate.toFixed(2));
-            video.playbackRate = lockedSpeed = newRate;
+            lockedSpeed = newRate;
+            video.playbackRate = newRate;
             showToast(`Speed: ${newRate}x`);
             break;
-        case 'd': // Fine Tune Speed Up
+        case 'd': 
             newRate = video.playbackRate + SPEED_FINE_STEP;
             newRate = Number(newRate.toFixed(2));
-            video.playbackRate = lockedSpeed = newRate;
+            lockedSpeed = newRate;
+            video.playbackRate = newRate;
             showToast(`Speed: ${newRate}x`);
             break;
-        case 'a': // Volume Down
+        case 'a': 
             newVol = Math.max(0, video.volume - VOLUME_STEP);
             video.volume = newVol;
             showToast(`Volume: ${Math.round(newVol * 100)}%`);
             break;
-        case 'q': // Screenshot
+        case 'q': 
             captureVideoFrame(video);
             break;
-        case ' ': // Play / Pause
+        case ' ': 
             if (e.repeat) return; 
             if (video.paused) { 
-                video.play();
-                // Re-apply the locked speed instantly, and again 100ms later to beat Udemy's state sync
                 if (lockedSpeed !== null) {
                     video.playbackRate = lockedSpeed;
                     setTimeout(() => { video.playbackRate = lockedSpeed; }, 100);
                 }
+                video.play();
                 showToast('Playing');
             } else {
-                // Save the current speed before pausing just in case it was changed manually via the UI
                 lockedSpeed = video.playbackRate;
                 video.pause();
                 showToast('Paused');
@@ -162,7 +181,7 @@ window.addEventListener('keydown', function (e) {
     }
 }, true);
 
-// Eat KeyUp Events for Spacebar to prevent page scrolling
+// Eat KeyUp Events for Spacebar
 window.addEventListener('keyup', function (e) {
     const activeElement = document.activeElement;
     if (activeElement && (
