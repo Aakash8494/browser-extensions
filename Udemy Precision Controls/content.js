@@ -13,25 +13,32 @@ style.textContent = `
         font-size: 18px;
         font-weight: 500;
         font-family: sans-serif;
-        z-index: 99999;
+        z-index: 999999;
         pointer-events: none;
         opacity: 0;
         transition: opacity 0.2s ease-in-out;
         backdrop-filter: blur(4px);
     }
 `;
-// Ensure head exists before appending (since we are running at document_start)
-document.addEventListener("DOMContentLoaded", () => {
+
+// Safely append styles
+if (document.head) {
     document.head.appendChild(style);
-});
+} else {
+    document.addEventListener("DOMContentLoaded", () => document.head.appendChild(style));
+}
 
 // --- 2. Helper Functions ---
 function showToast(text) {
+    // Failsafe in case Udemy's SPA navigation temporarily removes the body
+    let target = document.body || document.documentElement;
+    if (!target) return; 
+
     let toast = document.getElementById('custom-udemy-toast');
     if (!toast) {
         toast = document.createElement('div');
         toast.id = 'custom-udemy-toast';
-        document.body.appendChild(toast);
+        target.appendChild(toast);
     }
     toast.textContent = text;
     toast.style.opacity = 1;
@@ -40,41 +47,46 @@ function showToast(text) {
     window.toastTimer = setTimeout(() => { toast.style.opacity = 0; }, 1200);
 }
 
-function captureVideoFrame(video) {
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+// Aggressively hunt for the active video element
+function getActiveVideo() {
+    const videos = Array.from(document.querySelectorAll('video'));
+    if (videos.length === 0) return null;
+
+    // Try to find one that is actually visible on the screen
+    let activeVideo = videos.find(v => v.offsetWidth > 0 && v.offsetHeight > 0);
     
-    const link = document.createElement('a');
-    link.download = `Udemy-Capture-${Math.floor(video.currentTime)}s.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    showToast('Screenshot Saved 📸');
+    // If Udemy is hiding the dimensions via CSS, fallback to the most recently created video
+    if (!activeVideo) {
+        activeVideo = videos[videos.length - 1]; 
+    }
+    return activeVideo;
 }
 
-// --- 3. Eat KeyUp Events for Spacebar ---
-window.addEventListener('keyup', function (e) {
-    const activeElement = document.activeElement;
-    if (activeElement && (activeElement.tagName.toLowerCase() === 'input' ||
-        activeElement.tagName.toLowerCase() === 'textarea' ||
-        activeElement.isContentEditable)) {
-        return;
+function captureVideoFrame(video) {
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        const link = document.createElement('a');
+        link.download = `Udemy-Capture-${Math.floor(video.currentTime)}s.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Screenshot Saved 📸');
+    } catch (e) {
+        showToast('Screenshot Failed');
     }
-    
-    if (e.key === ' ') {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-    }
-}, true);
+}
 
-// --- 4. Persistent Left-Hand Keybinds ---
+// --- 3. Persistent Left-Hand Keybinds ---
 window.addEventListener('keydown', function (e) {
     const activeElement = document.activeElement;
-    if (activeElement && (activeElement.tagName.toLowerCase() === 'input' ||
+    if (activeElement && (
+        activeElement.tagName.toLowerCase() === 'input' ||
         activeElement.tagName.toLowerCase() === 'textarea' ||
-        activeElement.isContentEditable)) {
+        activeElement.isContentEditable
+    )) {
         return;
     }
 
@@ -83,10 +95,7 @@ window.addEventListener('keydown', function (e) {
 
     if (!activeKeys.includes(key)) return;
 
-    // Filter out hidden/ghost videos by checking for actual dimensions
-    const videos = Array.from(document.querySelectorAll('video'));
-    const video = videos.find(v => v.offsetWidth > 0 && v.offsetHeight > 0);
-    
+    const video = getActiveVideo();
     if (!video) return;
 
     e.preventDefault();
@@ -146,5 +155,23 @@ window.addEventListener('keydown', function (e) {
                 showToast('Paused');
             }
             break;
+    }
+}, true);
+
+// Eat KeyUp Events for Spacebar to prevent page scrolling
+window.addEventListener('keyup', function (e) {
+    const activeElement = document.activeElement;
+    if (activeElement && (
+        activeElement.tagName.toLowerCase() === 'input' ||
+        activeElement.tagName.toLowerCase() === 'textarea' ||
+        activeElement.isContentEditable
+    )) {
+        return;
+    }
+    
+    if (e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
     }
 }, true);
