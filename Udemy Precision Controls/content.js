@@ -54,48 +54,39 @@ style.textContent = `
         display: block;
     }
 
-    /* Custom Bottom Transcript */
-    #custom-udemy-transcript {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: #1c1d1f;
+    /* Custom Lesson Tracker */
+    #custom-udemy-lesson-tracker {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: rgba(28, 29, 31, 0.95);
         color: #d1d7dc;
-        z-index: 99998; /* Just below toast */
-        overflow-y: auto;
-        padding: 24px 40px;
-        box-sizing: border-box;
+        padding: 16px 24px;
+        border-radius: 8px;
+        border: 1px solid #3e4143;
+        z-index: 999998;
+        font-family: sans-serif;
+        font-size: 15px;
+        pointer-events: none;
+        backdrop-filter: blur(4px);
         display: none;
-        font-size: 16px;
-        line-height: 1.8;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        max-width: 450px;
+        line-height: 1.5;
     }
-    body.show-custom-transcript #custom-udemy-transcript {
+    body.show-custom-tracker #custom-udemy-lesson-tracker {
         display: block;
     }
-    .custom-cue {
-        cursor: pointer;
-        padding: 2px 6px;
-        border-radius: 4px;
-        transition: background 0.2s, color 0.2s;
-        display: inline;
+    #custom-udemy-lesson-tracker .label {
+        color: #a435f0;
+        font-weight: 700;
+        margin-right: 8px;
+        display: inline-block;
+        min-width: 65px;
     }
-    .custom-cue:hover {
-        background: #3e4143;
-    }
-    .custom-cue.active-cue {
-        background: #a435f0;
-        color: #ffffff;
-        font-weight: 500;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-    }
-    #custom-udemy-transcript h3 {
-        margin-top: 0;
+    #custom-udemy-lesson-tracker .lesson-title {
         color: #f7f9fa;
-        border-bottom: 1px solid #3e4143;
-        padding-bottom: 10px;
-        margin-bottom: 20px;
+        font-weight: 500;
     }
 `;
 
@@ -108,7 +99,7 @@ if (document.head) {
 // --- 2. UI Injection & Helpers ---
 function initCustomUI() {
     let target = document.body || document.documentElement;
-    if (!target || document.getElementById('custom-udemy-progress-wrapper')) return;
+    if (!target || document.getElementById('custom-udemy-toast')) return;
 
     let toast = document.createElement('div');
     toast.id = 'custom-udemy-toast';
@@ -121,6 +112,10 @@ function initCustomUI() {
         <div id="custom-udemy-progress-fill"></div>
     `;
     target.appendChild(progressWrapper);
+
+    let tracker = document.createElement('div');
+    tracker.id = 'custom-udemy-lesson-tracker';
+    target.appendChild(tracker);
 }
 
 if (document.body) initCustomUI();
@@ -175,73 +170,77 @@ function formatTime(seconds) {
     return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-// --- 3. Custom HTML5 Transcript Logic ---
-function injectTranscriptContainer() {
-    // Target the bottom workspace area
-    const workspace = document.querySelector('[data-purpose="course-workspace"]') || document.querySelector('.course-content--container');
-    if (!workspace) return null;
-    
-    workspace.style.position = 'relative';
+// --- 3. Background Lesson Harvester & Tracker UI ---
+let cachedCurriculum = [];
 
-    let container = document.getElementById('custom-udemy-transcript');
-    if (!container) {
-        container = document.createElement('div');
-        container.id = 'custom-udemy-transcript';
-        workspace.appendChild(container);
-    }
-    return container;
-}
-
-function toggleCustomTranscript(video) {
-    const isShowing = document.body.classList.toggle('show-custom-transcript');
-    showToast(isShowing ? 'Transcript: ON' : 'Transcript: OFF');
-    
-    if (!isShowing) return;
-
-    const container = injectTranscriptContainer();
-    if (!container) return showToast('Workspace area not found');
-
-    // Extract HTML5 WebVTT tracks directly
-    const tracks = Array.from(video.textTracks);
-    let targetTrack = tracks.find(t => t.language.includes('en') || (t.label && t.label.toLowerCase().includes('english'))) || tracks[0];
-    
-    if (!targetTrack) {
-        container.innerHTML = '<h3>No captions available on this video.</h3>';
-        return;
-    }
-
-    // Force the browser to load the cues silently without displaying native closed captions
-    if (targetTrack.mode === 'disabled') targetTrack.mode = 'hidden';
-
-    container.innerHTML = '<h3>Loading Transcript Data...</h3>';
-
-    // Brief timeout to let the browser fetch and parse the WebVTT file
-    setTimeout(() => {
-        const cues = Array.from(targetTrack.cues || []);
-        if (cues.length === 0) {
-            container.innerHTML = '<h3>Transcript could not be loaded. Try toggling again in a few seconds.</h3>';
-            return;
-        }
-
-        container.innerHTML = '<h3>Custom Transcript Overlay</h3>';
-        
-        cues.forEach((cue) => {
-            const span = document.createElement('span');
-            span.className = 'custom-cue';
-            span.dataset.start = cue.startTime;
-            span.dataset.end = cue.endTime;
-            // Clean up any internal WebVTT line breaks for a smooth reading flow
-            span.textContent = cue.text.replace(/\n/g, ' ') + ' '; 
-            
-            span.onclick = () => {
-                video.currentTime = cue.startTime;
-                video.play();
-            };
-            
-            container.appendChild(span);
+function harvestCurriculum() {
+    // Scrape all lesson links when the Course Content sidebar is visible
+    const links = document.querySelectorAll('a[href*="/learn/lecture/"]');
+    if (links.length > 0) {
+        let newCurriculum = [];
+        links.forEach(a => {
+            let title = a.innerText.trim().split('\n')[0]; 
+            // Narrow down to the exact title element if possible
+            let titleEl = a.querySelector('[data-purpose="item-title"], [class*="item-title"]');
+            if (titleEl) {
+                title = titleEl.innerText.trim().split('\n')[0];
+            }
+            if(title) {
+                newCurriculum.push({
+                    url: a.getAttribute('href').split('?')[0], // Strip query parameters for clean matching
+                    title: title
+                });
+            }
         });
-    }, 250);
+        
+        // Cache the list in memory
+        if (newCurriculum.length > 0) {
+            cachedCurriculum = newCurriculum;
+        }
+    }
 }
+
+function updateTrackerUI() {
+    let tracker = document.getElementById('custom-udemy-lesson-tracker');
+    if (!tracker) return;
+
+    // Fallback: If cache is empty, grab the current lesson straight from the browser tab title
+    let currentTitle = document.title.split('|')[0].trim();
+    let nextTitle = "Click 'Course content' tab once to load list";
+
+    // If cache has data, use the URL to accurately map current and upcoming lessons
+    if (cachedCurriculum.length > 0) {
+        let currentPath = window.location.pathname;
+        let currentIndex = cachedCurriculum.findIndex(l => l.url === currentPath || currentPath.includes(l.url));
+        
+        if (currentIndex !== -1) {
+            currentTitle = cachedCurriculum[currentIndex].title;
+            if (currentIndex + 1 < cachedCurriculum.length) {
+                nextTitle = cachedCurriculum[currentIndex + 1].title;
+            } else {
+                nextTitle = "End of Course";
+            }
+        }
+    }
+
+    tracker.innerHTML = `
+        <div style="margin-bottom: 12px; display: flex;">
+            <span class="label">Current:</span> 
+            <span class="lesson-title">${currentTitle}</span>
+        </div>
+        <div style="display: flex;">
+            <span class="label">Next:</span> 
+            <span class="lesson-title">${nextTitle}</span>
+        </div>
+    `;
+}
+
+// Run the harvester and UI updater every 2 seconds in the background
+setInterval(() => {
+    harvestCurriculum();
+    updateTrackerUI();
+}, 2000);
+
 
 // --- 4. Observers & Event Listeners ---
 let lockedSpeed = null;
@@ -258,7 +257,6 @@ let lockedSpeed = null;
     }, true);
 });
 
-// Real-time progress bar AND active transcript highlighting
 window.addEventListener('timeupdate', function(e) {
     if (e.target && e.target.tagName === 'VIDEO') {
         const video = e.target;
@@ -272,27 +270,6 @@ window.addEventListener('timeupdate', function(e) {
                 fill.style.width = `${percent}%`;
                 timeText.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
             }
-        }
-
-        // Custom Transcript Highlight & Auto-scroll Update
-        if (document.body.classList.contains('show-custom-transcript')) {
-            const time = video.currentTime;
-            const cues = document.querySelectorAll('.custom-cue');
-            
-            cues.forEach(cue => {
-                const start = parseFloat(cue.dataset.start);
-                const end = parseFloat(cue.dataset.end);
-                
-                if (time >= start && time <= end) {
-                    if (!cue.classList.contains('active-cue')) {
-                        document.querySelectorAll('.custom-cue.active-cue').forEach(c => c.classList.remove('active-cue'));
-                        cue.classList.add('active-cue');
-                        
-                        // Keep the active text vertically centered in the bottom workspace
-                        cue.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                }
-            });
         }
     }
 }, true);
@@ -373,7 +350,8 @@ window.addEventListener('keydown', function (e) {
             showToast(document.body.classList.contains('show-custom-progress') ? 'Progress: ON' : 'Progress: OFF');
             break;
         case 't': 
-            toggleCustomTranscript(video);
+            document.body.classList.toggle('show-custom-tracker');
+            showToast(document.body.classList.contains('show-custom-tracker') ? 'Lesson Tracker: ON' : 'Lesson Tracker: OFF');
             break;
         case ' ': 
             if (e.repeat) return; 
