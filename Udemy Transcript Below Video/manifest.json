@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Simple Udemy Transcript",
+  "version": "1.0",
+  "description": "Press 't' to extract video captions and display them below the video.",
+  "content_scripts": [
+    {
+      "matches": ["*://*.udemy.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}
