@@ -1,74 +1,103 @@
-function generateTranscript() {
-    // 1. Find the video player and the bottom workspace area
-    const video = document.querySelector('video');
-    const workspace = document.querySelector('[data-purpose="course-workspace"]');
-
-    if (!video || !workspace) {
-        console.log("Could not find video or workspace.");
-        return;
+// --- 1. Custom CSS to fix Udemy's bad contrast ---
+const style = document.createElement('style');
+style.textContent = `
+    #custom-udemy-transcript {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: calc(100vw - 380px); /* Leaves space for Course Content sidebar */
+        height: 35vh;
+        background: #1c1d1f;
+        padding: 20px 40px;
+        overflow-y: auto;
+        z-index: 999999;
+        border-top: 3px solid #a435f0;
+        box-sizing: border-box;
+        font-size: 16px;
+        line-height: 1.8;
+    }
+    
+    /* Strip Udemy's native ugly styling from the clone */
+    #custom-udemy-transcript * {
+        background-color: transparent !important;
+        color: #d1d7dc !important;
+        transition: background 0.2s;
     }
 
-    // 2. Create a simple dark box for our text if it doesn't exist yet
-    let transcriptBox = document.getElementById('my-simple-transcript');
-    if (!transcriptBox) {
-        transcriptBox = document.createElement('div');
-        transcriptBox.id = 'my-simple-transcript';
+    /* Our custom, highly readable highlight */
+    #custom-udemy-transcript .my-active-cue,
+    #custom-udemy-transcript .my-active-cue * {
+        background-color: #a435f0 !important;
+        color: #ffffff !important;
+        font-weight: 500 !important;
+        border-radius: 4px;
+    }
+`;
+document.head.appendChild(style);
+
+let syncObserver = null;
+
+// --- 2. Clone and Sync Logic ---
+window.addEventListener('keydown', (e) => {
+    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return; 
+    
+    if (e.key.toLowerCase() === 't') {
+        const existingClone = document.getElementById('custom-udemy-transcript');
         
-        // Basic CSS styling for the box
-        transcriptBox.style.background = "#1c1d1f";
-        transcriptBox.style.color = "#d1d7dc";
-        transcriptBox.style.padding = "20px";
-        transcriptBox.style.maxHeight = "400px";
-        transcriptBox.style.overflowY = "auto";
-        transcriptBox.style.fontSize = "16px";
-        transcriptBox.style.borderBottom = "1px solid #3e4143";
-        
-        // Insert the box at the very top of the bottom workspace
-        workspace.prepend(transcriptBox); 
-    }
-
-    // 3. Grab the internal subtitle track attached directly to the video element
-    const track = video.textTracks[0]; 
-    if (!track) {
-        transcriptBox.innerHTML = "<h3>No captions found on this video.</h3>";
-        return;
-    }
-
-    // Force the browser to secretly download the text without showing standard closed captions
-    track.mode = 'hidden'; 
-    transcriptBox.innerHTML = "<h3>Loading text...</h3>";
-
-    // 4. Wait 500 milliseconds for the browser to finish downloading the captions file
-    setTimeout(() => {
-        const cues = track.cues;
-        if (!cues || cues.length === 0) {
-            transcriptBox.innerHTML = "<h3>Failed to load text. Ensure CC is available.</h3>";
+        // Toggle OFF
+        if (existingClone) {
+            existingClone.remove();
+            if (syncObserver) syncObserver.disconnect();
             return;
         }
 
-        // Loop through all the captions and build standard HTML paragraphs
-        let htmlContent = "<h3>Video Transcript</h3>";
-        
-        for (let i = 0; i < cues.length; i++) {
-            // .replace(/\n/g, ' ') just removes weird line breaks so it reads smoothly
-            let cleanText = cues[i].text.replace(/\n/g, ' '); 
-            htmlContent += `<p style="margin-bottom: 8px;">${cleanText}</p>`;
+        // Toggle ON: Grab the native panel
+        const originalTranscript = document.querySelector('[data-purpose="transcript-panel"]');
+        if (!originalTranscript) {
+            alert("Please click the 'Transcript' tab in the sidebar first so the script can copy it. You can switch back to 'Course content' immediately after pressing T.");
+            return;
         }
+
+        // Clone it and inject to bottom of screen
+        const clonedTranscript = originalTranscript.cloneNode(true);
+        clonedTranscript.id = 'custom-udemy-transcript';
+        document.body.appendChild(clonedTranscript);
+
+        // Target the video player area to watch for subtitle changes
+        const playerContainer = document.querySelector('[data-purpose="video-player"]') || document.body;
         
-        // Inject the final text into our box
-        transcriptBox.innerHTML = htmlContent;
+        // This observer watches the video player. Whenever the CC text on the video changes, 
+        // it finds that exact text in your clone and highlights it.
+        syncObserver = new MutationObserver(() => {
+            // Grab the current subtitle text floating over the video
+            const captionDisplay = document.querySelector('div[class*="captions-display"], div[class*="captions-container"]');
+            
+            if (captionDisplay) {
+                const onScreenText = captionDisplay.innerText.trim();
+                
+                if (onScreenText.length > 5) {
+                    // Take the first 15 characters of the subtitle to search for a match
+                    const searchChunk = onScreenText.substring(0, 15);
+                    
+                    // Search all spans in our clone for this exact chunk of text
+                    const cloneSpans = Array.from(clonedTranscript.querySelectorAll('span'));
+                    const match = cloneSpans.find(span => span.innerText.includes(searchChunk));
 
-    }, 500);
-}
+                    if (match && !match.classList.contains('my-active-cue')) {
+                        // Remove old highlight
+                        clonedTranscript.querySelectorAll('.my-active-cue').forEach(el => el.classList.remove('my-active-cue'));
+                        
+                        // Add new highlight
+                        match.classList.add('my-active-cue');
+                        
+                        // Auto-scroll the clone so the text is centered
+                        match.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            }
+        });
 
-// 5. Listen for the 't' key to trigger the function
-window.addEventListener('keydown', (e) => {
-    // Ignore keypresses if the user is typing in a Q&A text box
-    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') {
-        return; 
-    }
-    
-    if (e.key.toLowerCase() === 't') {
-        generateTranscript();
+        // Start watching the video player for text changes
+        syncObserver.observe(playerContainer, { childList: true, subtree: true, characterData: true });
     }
 });
