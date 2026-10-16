@@ -359,7 +359,7 @@ window.addEventListener('keydown', function (e) {
     }
 
     const key = e.key.toLowerCase();
-    const activeKeys = ['z', 'x', 'c', 'v', 'a', 's', 'd', 'q', 'p', 't', ' '];
+    const activeKeys = ['z', 'x', 'c', 'v', 'a', 's', 'd', 'q', 'p', ' '];
 
     if (!activeKeys.includes(key)) return;
 
@@ -420,10 +420,6 @@ window.addEventListener('keydown', function (e) {
         case 'p': 
             document.body.classList.toggle('show-custom-progress');
             showToast(document.body.classList.contains('show-custom-progress') ? 'Progress: ON' : 'Progress: OFF');
-            break;
-        case 't': 
-            document.body.classList.toggle('show-custom-tracker');
-            showToast(document.body.classList.contains('show-custom-tracker') ? 'Lesson Tracker: ON' : 'Lesson Tracker: OFF');
             break;
         case ' ': 
             if (e.repeat) return; 
