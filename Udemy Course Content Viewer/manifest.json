@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Simple Udemy Transcript",
+  "name": "Udemy Course Content Viewer",
   "version": "1.0",
-  "description": "Press 't' to extract video captions and display them below the video.",
+  "description": "Press 'c' to clone the course content list to the bottom of the screen.",
   "content_scripts": [
     {
       "matches": ["*://*.udemy.com/*"],
