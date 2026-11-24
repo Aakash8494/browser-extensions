@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Udemy Playback Shortcuts",
+  "version": "1.0.0",
+  "description": "Simple keyboard controls and video screenshots copied to the clipboard on Udemy.",
+  "permissions": ["clipboardWrite"],
+  "content_scripts": [
+    {
+      "matches": ["*://www.udemy.com/*"],
+      "js": ["content.js"],
+      "css": ["style.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "udemy-playback-shortcuts@example.local",
+      "strict_min_version": "109.0"
+    }
+  }
+}
