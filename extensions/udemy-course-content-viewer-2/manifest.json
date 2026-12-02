@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Udemy Course Content Viewer2",
+  "name": "Udemy Course Content Viewer 2",
   "version": "1.0",
   "description": "Press 'c' to clone the course content list to the bottom of the screen.",
   "content_scripts": [

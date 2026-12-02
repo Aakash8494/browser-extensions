@@ -72,5 +72,16 @@ document.addEventListener("keydown", (event) => {
 
   if (!actions[key]) return;
   event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
   actions[key]();
+}, true);
+
+// Some video players also react to Space on keyup. Swallow both halves of
+// the shortcut so Udemy cannot immediately undo our play/pause action.
+document.addEventListener("keyup", (event) => {
+  if (event.key !== " " || isTyping()) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
 }, true);
