@@ -1,228 +1,232 @@
-// --- 1. Custom CSS ---
+const TOAST_ID = 'custom-yt-toast';
+const PLAYER_ID = 'movie_player';
+const VOLUME_STEP = 10;
+const SPEED_STEP = 0.05;
+let toastTimer;
+let timeSyncTimer;
+
 const style = document.createElement('style');
 style.textContent = `
-    /* Persistent Progress Bar */
-    body.show-persistent-progress .html5-video-player.ytp-autohide .ytp-chrome-bottom {
-        opacity: 1 !important;
-    }
+  body.show-persistent-progress .html5-video-player.ytp-autohide .ytp-chrome-bottom {
+    opacity: 1 !important;
+  }
 
-    /* Unhook / Focus Mode - FIXED to preserve transcript */
-    body.unhooked-mode ytd-watch-next-secondary-results-renderer, /* Sidebar recommendations */
-    body.unhooked-mode ytd-rich-grid-renderer,                    /* Homepage grid */
-    body.unhooked-mode #comments                                  /* Comments section */
-    {
-        display: none !important;
-    }
+  body.unhooked-mode ytd-watch-next-secondary-results-renderer,
+  body.unhooked-mode ytd-rich-grid-renderer,
+  body.unhooked-mode #comments {
+    display: none !important;
+  }
 
-    /* Custom Toast Notification */
-    #custom-yt-toast {
-        position: fixed;
-        top: 10%;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0, 0, 0, 0.75);
-        color: white;
-        padding: 10px 24px;
-        border-radius: 8px;
-        font-size: 18px;
-        font-weight: 500;
-        font-family: 'Roboto', sans-serif;
-        z-index: 9999;
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity 0.2s ease-in-out;
-        backdrop-filter: blur(4px);
-    }
+  #${TOAST_ID} {
+    position: fixed;
+    z-index: 999999;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 24px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.75);
+    color: white;
+    font: 18px 'Roboto', sans-serif;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    backdrop-filter: blur(4px);
+  }
 `;
-document.head.appendChild(style);
+document.head.append(style);
 
-// --- 2. Helper Functions ---
-function showToast(text) {
-    let toast = document.getElementById('custom-yt-toast');
-    if (!toast) {
-        toast = document.createElement('div');
-        toast.id = 'custom-yt-toast';
-        document.body.appendChild(toast);
-    }
-    toast.textContent = text;
-    toast.style.opacity = 1;
-    
-    clearTimeout(window.toastTimer);
-    window.toastTimer = setTimeout(() => { toast.style.opacity = 0; }, 1200);
+function showToast(message) {
+  let toast = document.getElementById(TOAST_ID);
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = TOAST_ID;
+    document.body.append(toast);
+  }
+
+  toast.textContent = message;
+  toast.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1200);
 }
 
-function toggleTranscript() {
-    const transcriptPanel = document.querySelector('ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"]');
-    if (transcriptPanel && transcriptPanel.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED') {
-        const closeBtn = transcriptPanel.querySelector('button#close-button, #visibility-button button');
-        if (closeBtn) closeBtn.click();
-        showToast('Transcript Closed');
-    } else {
-        const openBtn = document.querySelector('ytd-video-description-transcript-section-renderer button, button[aria-label="Show transcript"]');
-        if (openBtn) {
-            openBtn.click();
-            showToast('Transcript Opened');
-        }
-    }
+function getPlayer() {
+  return document.getElementById(PLAYER_ID);
+}
+
+function formatTime(seconds) {
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const remainder = total % 60;
+  const paddedSeconds = String(remainder).padStart(2, '0');
+
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${paddedSeconds}`
+    : `${Math.floor(total / 60)}:${paddedSeconds}`;
+}
+
+function syncDisplayedTime() {
+  const video = getPlayer()?.querySelector('video');
+  const timeLabel = document.querySelector('.ytp-time-current');
+  if (!video || !timeLabel || !Number.isFinite(video.currentTime)) return;
+
+  const time = formatTime(video.currentTime);
+  if (timeLabel.textContent !== time) timeLabel.textContent = time;
+}
+
+function setPersistentProgress(enabled) {
+  document.body.classList.toggle('show-persistent-progress', enabled);
+  clearInterval(timeSyncTimer);
+  timeSyncTimer = undefined;
+
+  if (enabled) {
+    syncDisplayedTime();
+    timeSyncTimer = setInterval(syncDisplayedTime, 250);
+  }
+
+  showToast(enabled ? 'Progress bar: persistent' : 'Progress bar: auto-hide');
+}
+
+function isTyping() {
+  const element = document.activeElement;
+  return element instanceof HTMLElement && (
+    element.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName)
+  );
+}
+
+function seek(player, offset) {
+  player.seekTo(Math.max(0, player.getCurrentTime() + offset), true);
+  showToast(`${offset < 0 ? '⏪' : '⏩'} ${offset > 0 ? '+' : ''}${offset}s`);
+}
+
+function setVolume(player, change) {
+  const volume = Math.max(0, Math.min(100, player.getVolume() + change));
+  player.setVolume(volume);
+  if (change > 0 && player.isMuted()) player.unMute();
+  showToast(`Volume: ${Math.round(volume)}%`);
+}
+
+function setSpeed(player, rate) {
+  const speed = Number(rate.toFixed(2));
+  player.setPlaybackRate(speed);
+  showToast(`Speed: ${speed}x`);
 }
 
 function captureVideoFrame(player) {
+  try {
     const video = player.querySelector('video');
-    if (!video) return;
+    if (!video?.videoWidth || !video.videoHeight) throw new Error('Video unavailable');
+
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-    
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas unavailable');
+    context.drawImage(video, 0, 0);
+
     const link = document.createElement('a');
     link.download = `YouTube-Capture-${Math.floor(player.getCurrentTime())}s.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    showToast('Screenshot Saved 📸');
+    showToast('Screenshot saved 📸');
+  } catch (error) {
+    console.warn('Could not capture YouTube video frame:', error);
+    showToast('Screenshot unavailable');
+  }
 }
 
-function togglePiP(player) {
-    const video = player.querySelector('video');
-    if (!video) return;
+function toggleTranscript() {
+  const panel = document.querySelector(
+    'ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-searchable-transcript"]'
+  );
+  const isOpen = panel?.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED';
+
+  if (isOpen) {
+    const closeButton = panel.querySelector('button#close-button, #visibility-button button');
+    if (closeButton) {
+      closeButton.click();
+      showToast('Transcript closed');
+    }
+    return;
+  }
+
+  const openButton = document.querySelector(
+    'ytd-video-description-transcript-section-renderer button, button[aria-label="Show transcript"]'
+  );
+  if (openButton) {
+    openButton.click();
+    showToast('Transcript opened');
+  }
+}
+
+async function togglePiP(player) {
+  const video = player.querySelector('video');
+  if (!video) return;
+
+  try {
     if (document.pictureInPictureElement) {
-        document.exitPictureInPicture();
+      await document.exitPictureInPicture();
     } else if (document.pictureInPictureEnabled) {
-        video.requestPictureInPicture();
+      await video.requestPictureInPicture();
+    } else {
+      showToast('Picture-in-picture unavailable');
     }
+  } catch (error) {
+    console.warn('Could not toggle picture-in-picture:', error);
+    showToast('Picture-in-picture unavailable');
+  }
 }
 
-// --- 3. Eat KeyUp Events for Spacebar ---
-document.addEventListener('keyup', function (e) {
-    const activeElement = document.activeElement;
-    if (activeElement && (activeElement.tagName.toLowerCase() === 'input' ||
-        activeElement.tagName.toLowerCase() === 'textarea' ||
-        activeElement.isContentEditable)) {
-        return;
+const actions = {
+  z: (player) => seek(player, -4),
+  v: (player) => seek(player, 4),
+  arrowleft: (player) => seek(player, -2.5),
+  arrowright: (player) => seek(player, 2.5),
+  a: (player) => setVolume(player, -VOLUME_STEP),
+  arrowdown: (player) => setVolume(player, -VOLUME_STEP),
+  arrowup: (player) => setVolume(player, VOLUME_STEP),
+  s: (player) => setSpeed(player, Math.max(0.1, player.getPlaybackRate() - SPEED_STEP)),
+  d: (player) => setSpeed(player, player.getPlaybackRate() + SPEED_STEP),
+  x: (player) => setSpeed(player, Math.abs(player.getPlaybackRate() - 1) < 0.01 ? 1.25 : 1),
+  c: (player) => setSpeed(player, Math.abs(player.getPlaybackRate() - 1.5) < 0.01 ? 2 : 1.5),
+  q: captureVideoFrame,
+  i: togglePiP,
+  t: toggleTranscript,
+  u: () => {
+    const enabled = document.body.classList.toggle('unhooked-mode');
+    showToast(`Focus mode: ${enabled ? 'on' : 'off'}`);
+  },
+  p: () => setPersistentProgress(
+    !document.body.classList.contains('show-persistent-progress')
+  ),
+  ' ': (player, event) => {
+    if (event.repeat) return;
+    if (player.getPlayerState() === 1) {
+      player.pauseVideo();
+      showToast('Paused');
+    } else {
+      player.playVideo();
+      showToast('Playing');
     }
-    
-    if (e.key === ' ') {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-    }
+  }
+};
+
+document.addEventListener('keyup', (event) => {
+  if (event.key !== ' ' || isTyping()) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
 }, true);
 
-// --- 4. Custom Keybinds (KeyDown) ---
-document.addEventListener('keydown', function (e) {
-    const activeElement = document.activeElement;
-    if (activeElement && (activeElement.tagName.toLowerCase() === 'input' ||
-        activeElement.tagName.toLowerCase() === 'textarea' ||
-        activeElement.isContentEditable)) {
-        return;
-    }
+document.addEventListener('keydown', (event) => {
+  if (isTyping() || event.altKey || event.ctrlKey || event.metaKey) return;
 
-    const key = e.key.toLowerCase();
-    const activeKeys = [
-        'arrowleft', 'arrowright', 'arrowup', 'arrowdown',
-        'z', 'x', 'c', 'v', 'a', 's', 'd', 'q', // Left Hand Cluster
-        'p', 't', 'u', 'i', ' '                 // Toggles
-    ];
+  const action = actions[event.key.toLowerCase()];
+  const player = getPlayer();
+  if (!action || !player) return;
 
-    if (!activeKeys.includes(key)) return;
-
-    const player = document.getElementById('movie_player');
-    if (!player) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-
-    const VOLUME_STEP = 10; 
-    const SPEED_FINE_STEP = 0.05; 
-    const currentTime = player.getCurrentTime(); 
-    let newRate, newVol;
-
-    switch (key) {
-        // --- ONE HAND CONTROLS (Left Hand) ---
-        case 'z': // Seek Back
-            player.seekTo(Math.max(0, currentTime - 4), true); 
-            showToast('⏪ -4s');
-            break;
-        case 'v': // Forward Seek 4s
-            player.seekTo(currentTime + 4, true); 
-            showToast('⏩ +4s');
-            break;
-        case 'x': // Speed Toggle (1.0x / 1.25x)
-            newRate = player.getPlaybackRate() === 1.0 ? 1.25 : 1.0;
-            player.setPlaybackRate(newRate);
-            showToast(`Speed: ${newRate}x`);
-            break;
-        case 'c': // Speed Toggle (1.5x / 2.0x)
-            newRate = player.getPlaybackRate() === 1.5 ? 2.0 : 1.5;
-            player.setPlaybackRate(newRate);
-            showToast(`Speed: ${newRate}x`);
-            break;
-        case 's': // Fine Tune Speed Down
-            newRate = Math.max(0.1, player.getPlaybackRate() - SPEED_FINE_STEP);
-            newRate = Number(newRate.toFixed(2)); // Prevents floating point math errors
-            player.setPlaybackRate(newRate);
-            showToast(`Speed: ${newRate}x`);
-            break;
-        case 'd': // Fine Tune Speed Up
-            newRate = player.getPlaybackRate() + SPEED_FINE_STEP;
-            newRate = Number(newRate.toFixed(2));
-            player.setPlaybackRate(newRate);
-            showToast(`Speed: ${newRate}x`);
-            break;
-        case 'a': // Volume Down
-            newVol = Math.max(0, player.getVolume() - VOLUME_STEP);
-            player.setVolume(newVol);
-            showToast(`Volume: ${Math.round(newVol)}%`);
-            break;
-        case 'q': // Screenshot
-            captureVideoFrame(player);
-            break;
-        case ' ': // Play / Pause
-            if (e.repeat) return; 
-            if (player.getPlayerState() === 1) { 
-                player.pauseVideo();
-                showToast('Paused');
-            } else {
-                player.playVideo();
-                showToast('Playing');
-            }
-            break;
-
-        // --- TOGGLES ---
-        case 'u': 
-            document.body.classList.toggle('unhooked-mode');
-            showToast(document.body.classList.contains('unhooked-mode') ? 'Focus Mode: ON' : 'Focus Mode: OFF');
-            break;
-        case 't': 
-            toggleTranscript();
-            break;
-        case 'p': 
-            document.body.classList.toggle('show-persistent-progress');
-            showToast(document.body.classList.contains('show-persistent-progress') ? 'Progress Bar: Persistent' : 'Progress Bar: Auto-hide');
-            break;
-        case 'i':
-            togglePiP(player);
-            break;
-
-        // --- ARROW CONTROLS (Preserved for redundancy) ---
-        case 'arrowleft':
-            player.seekTo(Math.max(0, currentTime - 2.5), true);
-            showToast('⏪ -2.5s');
-            break;
-        case 'arrowright':
-            player.seekTo(currentTime + 2.5, true);
-            showToast('⏩ +2.5s');
-            break;
-        case 'arrowup':
-            newVol = Math.min(100, player.getVolume() + VOLUME_STEP);
-            player.setVolume(newVol);
-            if (player.isMuted()) player.unMute();
-            showToast(`Volume: ${Math.round(newVol)}%`);
-            break;
-        case 'arrowdown':
-            newVol = Math.max(0, player.getVolume() - VOLUME_STEP);
-            player.setVolume(newVol);
-            showToast(`Volume: ${Math.round(newVol)}%`);
-            break;
-    }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  action(player, event);
 }, true);
