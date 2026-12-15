@@ -12,6 +12,8 @@
   let repeatTimer = null;
   let dragging = null;
   let audioItems = [];
+  let highlightedLabel = null;
+  let highlightedAudio = null;
 
   function loadState() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
@@ -33,7 +35,7 @@
     return Number.isFinite(value) && value >= 0 ? String(value) : '1';
   }
 
-  const buttonStyle = 'border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;background:#313244;color:#fff;font-size:16px;min-width:34px';
+  const buttonStyle = 'position:relative;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;background:#313244;color:#fff;font-size:16px;min-width:40px';
   const ui = document.createElement('section');
   ui.id = UI_ID;
   ui.setAttribute('aria-label', 'Learn Japanese Adventure audio controls');
@@ -45,24 +47,22 @@
     userSelect: 'none', cursor: 'grab', maxWidth: 'min(620px, calc(100vw - 24px))'
   });
   ui.innerHTML = `
-    <button data-role="previous" type="button" aria-label="Previous character" title="Previous character (←)" style="${buttonStyle}">‹</button>
+    <button data-role="previous" type="button" aria-label="Previous character" data-tip="Previous character · ←" style="${buttonStyle}">—</button>
     <span data-role="label" aria-live="polite" style="min-width:76px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#89b4fa;font-size:17px;font-weight:700">Choose sound</span>
-    <button data-role="play" type="button" aria-label="Play selected character" title="Play or pause (P)" style="${buttonStyle}">▶</button>
-    <button data-role="next" type="button" aria-label="Next character" title="Next character (→)" style="${buttonStyle}">›</button>
-    <button data-role="toggle" type="button" aria-pressed="false" title="Repeat the selected sound" style="border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;background:#a6e3a1;color:#111;white-space:nowrap">Repeat: Off</button>
-    <label style="display:flex;align-items:center;gap:5px;color:#cdd6f4;font-size:12px;white-space:nowrap" title="Pause between repeats">Wait
+    <button data-role="play" type="button" aria-label="Start loop" data-tip="Start or pause the loop · Space / P" style="${buttonStyle};min-width:96px;background:#a6e3a1;color:#111">Start loop</button>
+    <button data-role="next" type="button" aria-label="Next character" data-tip="Next character · →" style="${buttonStyle}">—</button>
+    <label data-tip="Pause between repeats · ↑ / ↓" style="position:relative;display:flex;align-items:center;gap:5px;color:#cdd6f4;font-size:12px;white-space:nowrap">Wait
       <input data-role="delay" aria-label="Wait between plays in seconds" type="number" min="0" step="0.5" value="${loadDelay()}" style="width:48px;padding:5px;border:1px solid #45475a;border-radius:4px;background:#313244;color:#fff;text-align:center">
     </label>`;
   (document.body || document.documentElement).append(ui);
   const label = ui.querySelector('[data-role="label"]');
-  const toggle = ui.querySelector('[data-role="toggle"]');
   const playButton = ui.querySelector('[data-role="play"]');
   const previousButton = ui.querySelector('[data-role="previous"]');
   const nextButton = ui.querySelector('[data-role="next"]');
   const delay = ui.querySelector('[data-role="delay"]');
 
   const focusStyle = document.createElement('style');
-  focusStyle.textContent = `#${UI_ID} button:focus-visible,#${UI_ID} input:focus-visible{outline:2px solid #89b4fa;outline-offset:2px}`;
+  focusStyle.textContent = `#${UI_ID} button:focus-visible,#${UI_ID} input:focus-visible{outline:2px solid #89b4fa;outline-offset:2px}#${UI_ID} [data-tip]:hover::after,#${UI_ID} [data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:1;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);padding:7px 9px;border-radius:6px;background:#11111b;color:#fff;font:12px system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 12px #0008;pointer-events:none}#${UI_ID} label[data-tip]:hover::after{left:0;transform:none}.lja-current-kana-label{background:#fff1a8!important;color:#241f0a!important;box-shadow:0 0 0 4px #fff1a8!important;border-radius:5px!important;transition:background .15s ease}.lja-current-kana-audio{outline:4px solid #f9c74f!important;outline-offset:4px!important;border-radius:8px!important;filter:drop-shadow(0 0 8px #f9c74f)!important}`;
   (document.head || document.documentElement).append(focusStyle);
 
   function describeAudio(audio) {
@@ -76,23 +76,45 @@
     const kana = parent.match(/[ぁ-ゖ]+/);
     return kana ? kana[0] : 'Selected sound';
   }
+  function findLabelNode(audio) {
+    let node = audio.previousElementSibling;
+    while (node && node.textContent.trim().length < 100) {
+      if (/[ぁ-ゖ]/.test(node.textContent) && /[a-z]{1,}/i.test(node.textContent)) return node;
+      node = node.previousElementSibling;
+    }
+    return null;
+  }
   function rebuildAudioItems() {
     audioItems = [...document.querySelectorAll('audio')].map((audio) => ({ audio, label: describeAudio(audio) }))
       .filter((item) => item.label !== 'Selected sound' && /[ぁ-ゖ]/.test(item.label));
   }
   function updateButtons() {
-    playButton.textContent = selectedAudio && !selectedAudio.paused ? '❚❚' : '▶';
-    playButton.setAttribute('aria-label', selectedAudio && !selectedAudio.paused ? 'Pause selected character' : 'Play selected character');
+    const playingLoop = Boolean(looping);
+    playButton.textContent = playingLoop ? 'Pause loop' : 'Start loop';
+    playButton.setAttribute('aria-label', playingLoop ? 'Pause loop' : 'Start loop');
     const index = audioItems.findIndex((item) => item.audio === selectedAudio);
     previousButton.disabled = index <= 0;
     nextButton.disabled = index < 0 || index >= audioItems.length - 1;
+    previousButton.textContent = index > 0 ? kanaOf(audioItems[index - 1].label) : '—';
+    nextButton.textContent = index >= 0 && index < audioItems.length - 1 ? kanaOf(audioItems[index + 1].label) : '—';
+    previousButton.setAttribute('aria-label', index > 0 ? `Previous character ${kanaOf(audioItems[index - 1].label)}` : 'No previous character');
+    nextButton.setAttribute('aria-label', index >= 0 && index < audioItems.length - 1 ? `Next character ${kanaOf(audioItems[index + 1].label)}` : 'No next character');
     for (const button of [previousButton, nextButton]) button.style.opacity = button.disabled ? '.45' : '1';
   }
+  function kanaOf(text) { return text.match(/[ぁ-ゖ]+/)?.[0] || text; }
   function selectAudio(audio, customLabel) {
     if (!(audio instanceof HTMLAudioElement)) return;
     if (audio !== selectedAudio) { clearTimeout(repeatTimer); repeatTimer = null; }
+    highlightedLabel?.classList.remove('lja-current-kana-label');
+    highlightedLabel?.removeAttribute('aria-current');
+    highlightedAudio?.classList.remove('lja-current-kana-audio');
     selectedAudio = audio;
     selectedLabel = customLabel || audioItems.find((item) => item.audio === audio)?.label || describeAudio(audio);
+    highlightedLabel = findLabelNode(audio);
+    highlightedAudio = audio;
+    highlightedLabel?.classList.add('lja-current-kana-label');
+    highlightedAudio.classList.add('lja-current-kana-audio');
+    highlightedLabel?.setAttribute('aria-current', 'true');
     label.textContent = selectedLabel;
     label.title = selectedLabel;
     updateButtons();
@@ -100,11 +122,9 @@
   }
   function setLooping(enabled) {
     looping = enabled;
-    toggle.textContent = `Repeat: ${looping ? 'On' : 'Off'}`;
-    toggle.style.background = looping ? '#f38ba8' : '#a6e3a1';
-    toggle.setAttribute('aria-pressed', String(looping));
     clearTimeout(repeatTimer);
     repeatTimer = null;
+    updateButtons();
     saveState();
     if (looping && selectedAudio && selectedAudio.paused) playSelected();
   }
@@ -120,9 +140,12 @@
     const index = audioItems.findIndex((item) => item.audio === selectedAudio);
     const next = audioItems[index + amount];
     if (!next) return;
+    const wasLooping = looping;
     selectedAudio?.pause();
     selectAudio(next.audio, next.label);
-    playSelected();
+    (highlightedLabel || next.audio).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (wasLooping) playSelected();
+    else next.audio.play().catch(() => {});
   }
   function onEnded(event) {
     const audio = event.target;
@@ -155,7 +178,7 @@
     dragging = null; ui.style.cursor = 'grab';
   }
   function isTyping(target) {
-    return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+    return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName));
   }
   function onKeyDown(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || isTyping(event.target)) return;
@@ -163,9 +186,8 @@
     else if (event.key === 'ArrowRight') { event.preventDefault(); stepCharacter(1); }
     else if (event.code === 'Space' || event.key.toLowerCase() === 'p') {
       if (event.code === 'Space') event.preventDefault();
-      if (!selectedAudio) return;
-      selectedAudio.paused ? playSelected() : selectedAudio.pause();
-    } else if (event.key.toLowerCase() === 'r') setLooping(!looping);
+      onPlayToggle();
+    }
     else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
       delay.value = String(Math.max(0, (Number.parseFloat(delay.value) || 0) + (event.key === 'ArrowUp' ? 0.5 : -0.5)));
@@ -188,17 +210,20 @@
     document.removeEventListener('play', onPlay, true); document.removeEventListener('pause', onPause, true);
     document.removeEventListener('ended', onEnded, true); document.removeEventListener('keydown', onKeyDown, true);
     ui.removeEventListener('pointermove', onPointerMove); ui.removeEventListener('pointerup', onPointerUp); ui.removeEventListener('pointercancel', onPointerUp);
-    toggle.removeEventListener('click', onToggle); playButton.removeEventListener('click', onPlayToggle);
+    playButton.removeEventListener('click', onPlayToggle);
     previousButton.removeEventListener('click', onPrevious); nextButton.removeEventListener('click', onNext);
     delay.removeEventListener('input', saveDelay); delay.removeEventListener('change', saveDelay);
     ui.remove(); focusStyle.remove();
     if (window[INSTANCE_KEY]?.destroy === destroy) delete window[INSTANCE_KEY];
   }
-  function onToggle() { setLooping(!looping); }
-  function onPlayToggle() { if (!selectedAudio) return; selectedAudio.paused ? playSelected() : selectedAudio.pause(); }
+  function onPlayToggle() {
+    if (!selectedAudio) return;
+    if (looping) { setLooping(false); selectedAudio.pause(); }
+    else { setLooping(true); playSelected(); }
+  }
   function onPrevious() { stepCharacter(-1); }
   function onNext() { stepCharacter(1); }
-  toggle.addEventListener('click', onToggle); playButton.addEventListener('click', onPlayToggle);
+  playButton.addEventListener('click', onPlayToggle);
   previousButton.addEventListener('click', onPrevious); nextButton.addEventListener('click', onNext);
   delay.addEventListener('input', saveDelay); delay.addEventListener('change', saveDelay);
   document.addEventListener('pointerdown', onPointerDown, true); document.addEventListener('play', onPlay, true);
@@ -212,9 +237,6 @@
   const initial = (savedState.label && audioItems.find((item) => item.label === savedState.label)) || restored || audioItems[0];
   if (initial) selectAudio(initial.audio, initial.label);
   looping = Boolean(savedState.looping);
-  toggle.textContent = `Repeat: ${looping ? 'On' : 'Off'}`;
-  toggle.style.background = looping ? '#f38ba8' : '#a6e3a1';
-  toggle.setAttribute('aria-pressed', String(looping));
   updateButtons();
   if (looping && selectedAudio) playSelected();
 })();
