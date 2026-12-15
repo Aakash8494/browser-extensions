@@ -6,9 +6,9 @@ Separate Manifest V3 extension for the Learn Japanese Adventure hiragana audio p
 
 1. Load this folder as an unpacked extension in Chrome (`chrome://extensions` → **Developer mode** → **Load unpacked**).
 2. Open or refresh `https://www.learn-japanese-adventure.com/learn-to-speak-japanese-online.html`.
-3. Click the native audio player for the sound you want. Turn **Loop: On** in the floating panel.
-4. Set **Wait(s)** to the pause after each sound ends. The next replay begins only after the selected audio finishes and that delay passes.
+3. Use **‹ / ›** in the floating panel to move through the page's sounds, or click a native audio player to select a sound. The center button plays or pauses it.
+4. Turn **Repeat: On** to replay the selected sound after it finishes. Set **Wait** to choose the pause before each replay.
 
-The sound plays naturally; selecting another audio or turning looping off does not cut off a sound that is already playing. The delay is remembered for this website.
+The selected sound, repeat setting, and wait time are remembered for this website. The panel's hover tooltips explain each control.
 
-Keyboard controls: **Space** toggles looping; **Up/Down** changes the wait by 0.5 seconds when focus is outside an input or button.
+Keyboard controls: **Left/Right** moves between sounds; **Space** or **P** plays/pauses; **R** toggles repeat; **Up/Down** changes the wait by 0.5 seconds.
