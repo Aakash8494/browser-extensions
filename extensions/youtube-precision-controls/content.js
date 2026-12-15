@@ -185,6 +185,7 @@ const actions = {
   arrowleft: (player) => seek(player, -2.5),
   arrowright: (player) => seek(player, 2.5),
   a: (player) => setVolume(player, -VOLUME_STEP),
+  f: (player) => setVolume(player, VOLUME_STEP),
   arrowdown: (player) => setVolume(player, -VOLUME_STEP),
   arrowup: (player) => setVolume(player, VOLUME_STEP),
   s: (player) => setSpeed(player, Math.max(0.1, player.getPlaybackRate() - SPEED_STEP)),
