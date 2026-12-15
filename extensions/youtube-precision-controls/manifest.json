@@ -3,6 +3,9 @@
   "name": "YouTube Precision Controls",
   "version": "1.3.1",
   "description": "Custom keybinds for 2.5s seeking, 10% volume steps, quick playback speeds, and a persistent progress bar.",
+  "action": {
+    "default_title": "YouTube Precision Controls\nSeek: ←/→ ±2.5s · Z/V ±4s\nVolume: ↑/↓ ±10% · A −10%\nSpeed: S/D ±0.05x · X 1/1.25x · C 1.5/2x\nSpace: play/pause · Q screenshot · I PiP\nT transcript · U focus mode · P persistent progress"
+  },
   "content_scripts": [
     {
       "matches": [
