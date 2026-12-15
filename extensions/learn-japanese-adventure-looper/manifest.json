@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Learn Japanese Adventure Audio Looper",
+  "version": "1.0.0",
+  "description": "Replay the selected kana audio on Learn Japanese Adventure after it finishes.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.learn-japanese-adventure.com/learn-to-speak-japanese-online.html",
+        "http://www.learn-japanese-adventure.com/learn-to-speak-japanese-online.html"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
