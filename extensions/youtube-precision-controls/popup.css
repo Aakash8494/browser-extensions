@@ -8,89 +8,96 @@
 * { box-sizing: border-box; }
 
 body {
-  width: 360px;
+  width: 390px;
   margin: 0;
-  background: radial-gradient(ellipse at 12% 0%, #382022 0, #171719 42%, #101114 100%);
+  background: radial-gradient(ellipse at 8% 0%, #432126 0, #1a191d 38%, #101114 100%);
 }
 
-.panel { padding: 20px 18px 14px; }
-
-.header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 17px;
-}
-
+.panel { padding: 17px 16px 13px; }
+.header { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
 .brand-mark {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   place-items: center;
   border-radius: 13px;
-  background: #ff3345;
-  color: white;
-  font-size: 18px;
-  box-shadow: 0 6px 18px #ff334533;
+  background: linear-gradient(145deg, #ff5966, #e51f35);
+  color: #fff;
+  font-size: 17px;
+  box-shadow: 0 7px 22px #ff334533;
 }
+.heading-copy { flex: 1; }
+.eyebrow { margin: 0 0 3px; color: #ff858d; font-size: 8px; font-weight: 800; letter-spacing: 1.35px; }
+h1 { margin: 0; font-size: 17px; letter-spacing: -.4px; }
+.subtitle { margin: 3px 0 0; color: #a6a4ad; font-size: 10px; }
+.status-dot { width: 8px; height: 8px; margin-right: 3px; border-radius: 50%; background: #56d69c; box-shadow: 0 0 11px #56d69c88; }
 
-.eyebrow {
-  margin: 0 0 3px;
-  color: #ff7b85;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.35px;
+.player-card {
+  overflow: hidden;
+  border: 1px solid #ffffff18;
+  border-radius: 14px;
+  background: #17181d;
+  box-shadow: 0 12px 32px #0005;
 }
-
-h1 { margin: 0; font-size: 18px; letter-spacing: -0.35px; }
-.subtitle { margin: 3px 0 0; color: #a5a5ad; font-size: 11px; }
-
-.group {
-  margin-top: 11px;
-  padding: 12px 12px 8px;
-  border: 1px solid #ffffff12;
-  border-radius: 13px;
-  background: #ffffff08;
+.video-art {
+  position: relative;
+  height: 126px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #3c4d6a 0%, #d48675 65%, #f0b77b 100%);
 }
+.sun { position: absolute; top: 23px; left: 52%; width: 47px; height: 47px; border-radius: 50%; background: #ffd99a; box-shadow: 0 0 32px #ffd99a88; }
+.hill { position: absolute; right: -8%; bottom: -42px; left: -8%; height: 100px; border-radius: 50% 50% 0 0; transform: rotate(-5deg); }
+.hill-back { bottom: -52px; left: 28%; background: #6b7779; transform: rotate(8deg); }
+.hill-front { background: linear-gradient(160deg, #394d50, #243b40); }
+.play-orb { position: absolute; z-index: 2; top: 50%; left: 50%; display: grid; width: 39px; height: 39px; place-items: center; padding-left: 2px; border: 1px solid #ffffff85; border-radius: 50%; background: #11182799; color: white; font-size: 13px; transform: translate(-50%, -50%); backdrop-filter: blur(5px); }
+.float-tag, .capture-tag { position: absolute; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 4px 6px; border: 1px solid #ffffff25; border-radius: 7px; background: #101114bb; color: #f5f4f2; font-size: 8px; backdrop-filter: blur(5px); }
+.float-tag { top: 9px; right: 9px; }
+.capture-tag { top: 9px; left: 9px; }
+.player-controls { display: flex; align-items: center; gap: 8px; padding: 8px 10px 5px; }
+.mini-play { color: #f4f4f5; font-size: 11px; }
+.timeline { height: 3px; flex: 1; border-radius: 3px; background: #ffffff28; }
+.timeline span { display: block; width: 45%; height: 100%; border-radius: inherit; background: #ff4050; box-shadow: 0 0 8px #ff405077; }
+.time-label { color: #b7b5bd; font-size: 8px; font-variant-numeric: tabular-nums; }
+.player-caption { display: flex; align-items: center; gap: 6px; padding: 3px 10px 9px; color: #aaa8b0; font-size: 9px; }
+.live-dot { width: 5px; height: 5px; border-radius: 50%; background: #ff4654; }
 
-h2 {
-  margin: 0 0 7px;
-  color: #b7b7bf;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-.row {
-  display: flex;
-  min-height: 27px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  color: #e8e8eb;
-  font-size: 11px;
-}
-
-.keys { display: inline-flex; gap: 4px; }
+.control-section { margin-top: 15px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; }
+.section-heading .eyebrow { margin-bottom: 3px; }
+h2 { margin: 0; font-size: 13px; letter-spacing: -.2px; }
+.hand-icon { color: #aaa8b0; font-size: 20px; }
+.control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.control-card { min-height: 105px; padding: 10px 10px 8px; border: 1px solid #ffffff12; border-radius: 12px; background: linear-gradient(145deg, #ffffff0d, #ffffff05); }
+.seek-card { --accent: #73b8ff; }
+.volume-card { --accent: #75dfb0; }
+.speed-card { --accent: #d2a0ff; }
+.preset-card { --accent: #ffbf72; }
+.card-icon { float: right; color: var(--accent); font-size: 16px; line-height: 16px; }
+.card-title { margin: 2px 0 10px; color: #e8e7eb; font-size: 10px; font-weight: 650; }
+.key-pair { display: flex; gap: 7px; }
+.key-pair > span { display: flex; align-items: center; gap: 4px; }
+.key-pair small { color: #a8a6af; font-size: 8px; white-space: nowrap; }
 
 kbd {
   display: inline-grid;
   min-width: 22px;
-  height: 21px;
+  height: 22px;
   padding: 0 5px;
   place-items: center;
-  border: 1px solid #ffffff25;
+  border: 1px solid #ffffff2a;
   border-bottom-width: 2px;
   border-radius: 6px;
-  background: #ffffff0d;
+  background: linear-gradient(180deg, #ffffff18, #ffffff0a);
   color: #fff;
-  font: 700 10px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 750 10px ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+.float-tag kbd, .capture-tag kbd, .player-caption kbd { min-width: 17px; height: 17px; padding: 0 3px; font-size: 8px; }
 
-footer {
-  padding: 12px 3px 0;
-  color: #85858e;
-  font-size: 10px;
-  line-height: 1.45;
-}
+.tool-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+.tool-item { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 6px 9px; border: 1px solid #ffffff12; border-radius: 10px; background: #ffffff08; }
+.tool-symbol { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 8px; background: #ffffff0d; color: #ff9ba2; font-size: 13px; }
+.tool-item > span:last-child { display: flex; align-items: center; gap: 6px; }
+.tool-item small { max-width: 92px; color: #bcbac2; font-size: 8px; line-height: 1.2; }
+.tool-item kbd { min-width: 19px; height: 19px; font-size: 9px; }
+
+footer { padding: 10px 2px 0; color: #85838d; font-size: 9px; text-align: center; }

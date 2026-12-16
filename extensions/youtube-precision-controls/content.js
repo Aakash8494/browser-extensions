@@ -197,10 +197,11 @@ const actions = {
   q: captureVideoFrame,
   i: togglePiP,
   t: toggleTranscript,
-  u: () => {
-    const enabled = document.body.classList.toggle('unhooked-mode');
-    showToast(`Focus mode: ${enabled ? 'on' : 'off'}`);
-  },
+  // Reserved for possible future use; focus mode is temporarily disabled.
+  // u: () => {
+  //   const enabled = document.body.classList.toggle('unhooked-mode');
+  //   showToast(`Focus mode: ${enabled ? 'on' : 'off'}`);
+  // },
   p: () => setPersistentProgress(
     !document.body.classList.contains('show-persistent-progress')
   ),

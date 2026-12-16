@@ -10,33 +10,66 @@
   <main class="panel">
     <header class="header">
       <div class="brand-mark" aria-hidden="true">▶</div>
-      <div>
+      <div class="heading-copy">
         <p class="eyebrow">YOUTUBE TOOLKIT</p>
         <h1>Precision Controls</h1>
-        <p class="subtitle">Quick shortcuts for your video</p>
+        <p class="subtitle">Your shortcuts, at a glance</p>
       </div>
+      <span class="status-dot" title="Ready"></span>
     </header>
 
-    <section class="group" aria-labelledby="playback-heading">
-      <h2 id="playback-heading">Playback</h2>
-      <div class="row"><span>Play / pause</span><kbd>Space</kbd></div>
-      <div class="row"><span>Seek back / forward 4 sec</span><span class="keys"><kbd>Z</kbd><kbd>V</kbd></span></div>
-      <div class="row"><span>Adjust speed by 0.05×</span><span class="keys"><kbd>S</kbd><kbd>D</kbd></span></div>
-      <div class="row"><span>Toggle normal / 1.25×</span><kbd>X</kbd></div>
-      <div class="row"><span>Toggle 1.5× / 2×</span><kbd>C</kbd></div>
+    <section class="player-card" aria-label="Video controls illustration">
+      <div class="video-art">
+        <div class="sun"></div>
+        <div class="hill hill-back"></div>
+        <div class="hill hill-front"></div>
+        <div class="play-orb" aria-hidden="true">▶</div>
+        <span class="float-tag"><kbd>I</kbd><span>Picture-in-picture</span></span>
+        <span class="capture-tag"><kbd>Q</kbd><span>Capture frame</span></span>
+      </div>
+      <div class="player-controls">
+        <span class="mini-play" aria-hidden="true">Ⅱ</span>
+        <div class="timeline"><span></span></div>
+        <span class="time-label">3:42 / 8:16</span>
+      </div>
+      <div class="player-caption"><span class="live-dot"></span> Video controls <kbd>Space</kbd> to play or pause</div>
     </section>
 
-    <section class="group" aria-labelledby="tools-heading">
-      <h2 id="tools-heading">Volume & tools</h2>
-      <div class="row"><span>Volume down / up 10%</span><span class="keys"><kbd>A</kbd><kbd>F</kbd></span></div>
-      <div class="row"><span>Capture video frame</span><kbd>Q</kbd></div>
-      <div class="row"><span>Picture-in-picture</span><kbd>I</kbd></div>
-      <div class="row"><span>Toggle transcript</span><kbd>T</kbd></div>
-      <div class="row"><span>Toggle focus mode</span><kbd>U</kbd></div>
-      <div class="row"><span>Keep progress bar visible</span><kbd>P</kbd></div>
+    <section class="control-section" aria-labelledby="one-hand-heading">
+      <div class="section-heading">
+        <div><p class="eyebrow">LEFT-HAND CONTROLS</p><h2 id="one-hand-heading">Tune the playback</h2></div>
+        <span class="hand-icon" aria-hidden="true">⌨</span>
+      </div>
+      <div class="control-grid">
+        <article class="control-card seek-card">
+          <div class="card-icon" aria-hidden="true">↔</div>
+          <div class="card-title">Quick seek</div>
+          <div class="key-pair"><span><kbd>Z</kbd><small>−4 sec</small></span><span><kbd>V</kbd><small>+4 sec</small></span></div>
+        </article>
+        <article class="control-card volume-card">
+          <div class="card-icon" aria-hidden="true">◖))</div>
+          <div class="card-title">Volume</div>
+          <div class="key-pair"><span><kbd>A</kbd><small>−10%</small></span><span><kbd>F</kbd><small>+10%</small></span></div>
+        </article>
+        <article class="control-card speed-card">
+          <div class="card-icon" aria-hidden="true">◷</div>
+          <div class="card-title">Fine speed</div>
+          <div class="key-pair"><span><kbd>S</kbd><small>−0.05×</small></span><span><kbd>D</kbd><small>+0.05×</small></span></div>
+        </article>
+        <article class="control-card preset-card">
+          <div class="card-icon" aria-hidden="true">⚡</div>
+          <div class="card-title">Speed presets</div>
+          <div class="key-pair"><span><kbd>X</kbd><small>1× / 1.25×</small></span><span><kbd>C</kbd><small>1.5× / 2×</small></span></div>
+        </article>
+      </div>
     </section>
 
-    <footer>Shortcuts work on YouTube pages when you’re not typing.</footer>
+    <section class="tool-strip" aria-label="More shortcuts">
+      <div class="tool-item"><span class="tool-symbol">▣</span><span><kbd>T</kbd><small>Transcript</small></span></div>
+      <div class="tool-item"><span class="tool-symbol">▤</span><span><kbd>P</kbd><small>Keep progress visible</small></span></div>
+    </section>
+
+    <footer>Shortcuts work on YouTube when you’re not typing.</footer>
   </main>
 </body>
 </html>
