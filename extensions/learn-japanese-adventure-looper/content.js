@@ -235,7 +235,14 @@
   rebuildAudioItems();
   const restored = audioItems[Math.max(0, Number(savedState.index) || 0)];
   const initial = (savedState.label && audioItems.find((item) => item.label === savedState.label)) || restored || audioItems[0];
-  if (initial) selectAudio(initial.audio, initial.label);
+  if (initial) {
+    selectAudio(initial.audio, initial.label);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (selectedAudio === initial.audio && highlightedLabel?.isConnected) {
+        highlightedLabel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }));
+  }
   looping = Boolean(savedState.looping);
   updateButtons();
   if (looping && selectedAudio) playSelected();
