@@ -3,7 +3,6 @@ const PLAYER_ID = 'movie_player';
 const VOLUME_STEP = 10;
 const SPEED_STEP = 0.05;
 let toastTimer;
-let timeSyncTimer;
 
 const style = document.createElement('style');
 style.textContent = `
@@ -54,37 +53,8 @@ function getPlayer() {
   return document.getElementById(PLAYER_ID);
 }
 
-function formatTime(seconds) {
-  const total = Math.floor(seconds);
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor(total / 60) % 60;
-  const remainder = total % 60;
-  const paddedSeconds = String(remainder).padStart(2, '0');
-
-  return hours
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${paddedSeconds}`
-    : `${Math.floor(total / 60)}:${paddedSeconds}`;
-}
-
-function syncDisplayedTime() {
-  const video = getPlayer()?.querySelector('video');
-  const timeLabel = document.querySelector('.ytp-time-current');
-  if (!video || !timeLabel || !Number.isFinite(video.currentTime)) return;
-
-  const time = formatTime(video.currentTime);
-  if (timeLabel.textContent !== time) timeLabel.textContent = time;
-}
-
 function setPersistentProgress(enabled) {
   document.body.classList.toggle('show-persistent-progress', enabled);
-  clearInterval(timeSyncTimer);
-  timeSyncTimer = undefined;
-
-  if (enabled) {
-    syncDisplayedTime();
-    timeSyncTimer = setInterval(syncDisplayedTime, 250);
-  }
-
   showToast(enabled ? 'Progress bar: persistent' : 'Progress bar: auto-hide');
 }
 
