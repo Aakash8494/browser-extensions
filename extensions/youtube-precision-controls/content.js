@@ -182,12 +182,14 @@ async function togglePiP(player) {
 const actions = {
   z: (player) => seek(player, -4),
   v: (player) => seek(player, 4),
-  arrowleft: (player) => seek(player, -2.5),
-  arrowright: (player) => seek(player, 2.5),
+  // Reserved for possible future use; YouTube already handles arrow seeking.
+  // arrowleft: (player) => seek(player, -2.5),
+  // arrowright: (player) => seek(player, 2.5),
   a: (player) => setVolume(player, -VOLUME_STEP),
   f: (player) => setVolume(player, VOLUME_STEP),
-  arrowdown: (player) => setVolume(player, -VOLUME_STEP),
-  arrowup: (player) => setVolume(player, VOLUME_STEP),
+  // Reserved for possible future use; YouTube already handles arrow volume.
+  // arrowdown: (player) => setVolume(player, -VOLUME_STEP),
+  // arrowup: (player) => setVolume(player, VOLUME_STEP),
   s: (player) => setSpeed(player, Math.max(0.1, player.getPlaybackRate() - SPEED_STEP)),
   d: (player) => setSpeed(player, player.getPlaybackRate() + SPEED_STEP),
   x: (player) => setSpeed(player, Math.abs(player.getPlaybackRate() - 1) < 0.01 ? 1.25 : 1),
