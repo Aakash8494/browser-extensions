@@ -1,13 +1,16 @@
 const TOAST_ID = 'custom-yt-toast';
 const PLAYER_ID = 'movie_player';
+const PERSISTENT_CONTROLS_CLASS = 'ytpc-persistent-controls';
 const VOLUME_STEP = 10;
 const SPEED_STEP = 0.05;
 let toastTimer;
 
 const style = document.createElement('style');
 style.textContent = `
-  body.show-persistent-progress .html5-video-player.ytp-autohide .ytp-chrome-bottom {
+  body.${PERSISTENT_CONTROLS_CLASS} #${PLAYER_ID}.ytp-autohide .ytp-chrome-bottom,
+  body.${PERSISTENT_CONTROLS_CLASS} #${PLAYER_ID}.ytp-autohide .ytp-progress-bar-container {
     opacity: 1 !important;
+    visibility: visible !important;
   }
 
   body.unhooked-mode ytd-watch-next-secondary-results-renderer,
@@ -54,8 +57,8 @@ function getPlayer() {
 }
 
 function setPersistentProgress(enabled) {
-  document.body.classList.toggle('show-persistent-progress', enabled);
-  showToast(enabled ? 'Progress bar: persistent' : 'Progress bar: auto-hide');
+  document.body.classList.toggle(PERSISTENT_CONTROLS_CLASS, enabled);
+  showToast(enabled ? 'Player controls: always visible' : 'Player controls: auto-hide');
 }
 
 function isTyping() {
@@ -173,7 +176,7 @@ const actions = {
   //   showToast(`Focus mode: ${enabled ? 'on' : 'off'}`);
   // },
   p: () => setPersistentProgress(
-    !document.body.classList.contains('show-persistent-progress')
+    !document.body.classList.contains(PERSISTENT_CONTROLS_CLASS)
   ),
   ' ': (player, event) => {
     if (event.repeat) return;
