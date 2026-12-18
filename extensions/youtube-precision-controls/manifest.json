@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "YouTube Precision Controls",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "description": "Custom keybinds for 2.5s seeking, 10% volume steps, quick playback speeds, and a persistent progress bar.",
   "action": {
     "default_title": "YouTube Precision Controls · Click for shortcuts",
