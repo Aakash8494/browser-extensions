@@ -1,17 +1,18 @@
 const TOAST_ID = 'custom-yt-toast';
 const PLAYER_ID = 'movie_player';
+const PERSISTENT_CONTROLS_CLASS = 'ytpc-persistent-controls';
 const VOLUME_STEP = 10;
 const SPEED_STEP = 0.05;
 let toastTimer;
+const observedVideos = new WeakSet();
 
 const style = document.createElement('style');
 style.textContent = `
-  #${PLAYER_ID}.ytp-autohide .ytp-chrome-bottom:not(.ytp-frosted-glass-opacity-animation),
-  #${PLAYER_ID}.ytp-autohide .ytp-chrome-bottom .ytp-autohide-fade-transition,
-  #${PLAYER_ID}.ytp-autohide .ytp-progress-bar-container {
+  body.${PERSISTENT_CONTROLS_CLASS} #${PLAYER_ID}.ytp-autohide .ytp-chrome-bottom:not(.ytp-frosted-glass-opacity-animation),
+  body.${PERSISTENT_CONTROLS_CLASS} #${PLAYER_ID}.ytp-autohide .ytp-chrome-bottom .ytp-autohide-fade-transition,
+  body.${PERSISTENT_CONTROLS_CLASS} #${PLAYER_ID}.ytp-autohide .ytp-progress-bar-container {
     opacity: 1 !important;
     visibility: visible !important;
-    transition: none !important;
   }
 
   body.unhooked-mode ytd-watch-next-secondary-results-renderer,
@@ -55,6 +56,50 @@ function showToast(message) {
 
 function getPlayer() {
   return document.getElementById(PLAYER_ID);
+}
+
+function formatTime(seconds) {
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const remainder = String(total % 60).padStart(2, '0');
+
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${remainder}`
+    : `${Math.floor(total / 60)}:${remainder}`;
+}
+
+function updateDisplayedTime(video) {
+  if (!document.body.classList.contains(PERSISTENT_CONTROLS_CLASS)) return;
+  if (!video?.isConnected || !Number.isFinite(video.currentTime)) return;
+
+  const timeLabel = getPlayer()?.querySelector('.ytp-time-current');
+  if (!timeLabel) return;
+
+  const time = formatTime(video.currentTime);
+  if (timeLabel.textContent !== time) timeLabel.textContent = time;
+}
+
+function observeVideoTime() {
+  const video = getPlayer()?.querySelector('video');
+  if (!video) return;
+
+  if (!observedVideos.has(video)) {
+    observedVideos.add(video);
+    const update = () => updateDisplayedTime(video);
+    ['timeupdate', 'seeking', 'seeked', 'loadedmetadata'].forEach((eventName) => {
+      video.addEventListener(eventName, update);
+    });
+  }
+
+  updateDisplayedTime(video);
+}
+
+function togglePersistentProgress() {
+  const enabled = !document.body.classList.contains(PERSISTENT_CONTROLS_CLASS);
+  document.body.classList.toggle(PERSISTENT_CONTROLS_CLASS, enabled);
+  if (enabled) observeVideoTime();
+  showToast(enabled ? 'Progress controls: always visible' : 'Progress controls: auto-hide');
 }
 
 function isTyping() {
@@ -171,6 +216,7 @@ const actions = {
   //   const enabled = document.body.classList.toggle('unhooked-mode');
   //   showToast(`Focus mode: ${enabled ? 'on' : 'off'}`);
   // },
+  p: togglePersistentProgress,
   ' ': (player, event) => {
     if (event.repeat) return;
     if (player.getPlayerState() === 1) {
@@ -182,6 +228,10 @@ const actions = {
     }
   }
 };
+
+document.addEventListener('yt-navigate-finish', observeVideoTime);
+document.addEventListener('yt-page-data-updated', observeVideoTime);
+observeVideoTime();
 
 document.addEventListener('keyup', (event) => {
   if (event.key !== ' ' || isTyping()) return;
