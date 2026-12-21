@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Udemy Controls</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand" aria-hidden="true">▶</div>
+      <div><p class="eyebrow">UDEMY TOOLKIT</p><h1>Precision Controls</h1></div>
+    </header>
+    <p id="status" class="status" role="status">Connecting to Udemy…</p>
+    <section class="card privacy" id="purchase-section" hidden>
+      <div class="privacy-icon" aria-hidden="true">◉</div>
+      <div class="grow"><h2>Hide purchase panel</h2><p>Hide prices, cart and buy buttons.</p><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd></div>
+      <button class="switch" id="purchase" role="switch" aria-label="Hide purchase panel" aria-checked="false"></button>
+    </section>
+    <section class="card" id="video-section" hidden>
+      <div class="section-head"><h2>Video controls</h2><span id="speed" class="badge">1×</span></div>
+      <div class="controls">
+        <button data-action="back" title="Back 4 seconds">−4s</button>
+        <button data-action="play" id="play" class="primary">▶ Play</button>
+        <button data-action="forward" title="Forward 4 seconds">+4s</button>
+      </div>
+      <div class="controls secondary">
+        <button data-action="slower">Speed −</button><button data-action="faster">Speed +</button>
+        <button data-action="preset">1× / 1.25×</button>
+        <button data-action="fastPreset" id="fast-preset" hidden>1.5× / 2×</button>
+      </div>
+      <div class="controls secondary"><button data-action="volumeDown">Vol −</button><button data-action="volumeUp">Vol +</button><button data-action="capture">▣ Capture</button></div>
+    </section>
+    <section class="card" id="overlay-section" hidden>
+      <h2>On-screen tools</h2>
+      <div class="row"><span>Progress bar <kbd>P</kbd></span><button class="switch" id="progress" role="switch" aria-label="Progress bar" aria-checked="false"></button></div>
+      <div class="row"><span>Lesson tracker</span><button class="switch" id="tracker" role="switch" aria-label="Lesson tracker" aria-checked="false"></button></div>
+    </section>
+    <section class="card shortcuts">
+      <h2>Keyboard shortcuts</h2>
+      <div class="shortcut-grid">
+        <span><kbd>Space</kbd> Play / pause</span><span><kbd>Q</kbd> Capture</span>
+        <span><kbd>Z</kbd> <kbd>V</kbd> Seek</span><span><kbd>A</kbd> Volume down</span>
+        <span><kbd>S</kbd> <kbd>D</kbd> Speed</span><span><kbd>X</kbd> Speed preset</span>
+        <span id="extra-shortcut" hidden><kbd>C</kbd> Fast preset</span>
+      </div>
+    </section>
+    <p class="foot">Shortcuts work on Udemy when you’re not typing.</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

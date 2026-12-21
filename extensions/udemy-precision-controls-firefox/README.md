@@ -1,6 +1,6 @@
 # Udemy Playback Shortcuts (Firefox)
 
-A small Firefox extension for Udemy lesson pages. It adds keyboard controls and copies a screenshot of the video to the clipboard.
+A small Firefox extension for Udemy lesson pages. Click the extension icon to open video controls and hide or show the purchase panel on course pages. The keyboard shortcuts also remain available.
 
 ## Keyboard shortcuts
 
@@ -13,6 +13,7 @@ A small Firefox extension for Udemy lesson pages. It adds keyboard controls and 
 | `S` / `D` | Decrease / increase speed by 0.05× |
 | `A` | Lower volume by 10% |
 | `Q` | Copy the current video frame as a PNG |
+| `Alt+Shift+H` | Hide or show the purchase panel on course landing pages |
 
 Shortcuts are ignored while typing in a text field. Click the video page first if a shortcut does not respond.
 
@@ -30,6 +31,8 @@ Temporary add-ons are removed when Firefox closes. For regular use, the extensio
 
 - `manifest.json` tells Firefox to run these files only on Udemy pages and grants clipboard-write access.
 - `content.js` finds the visible video and applies the keyboard action to it. For `Q`, it draws the displayed video frame to a canvas and writes the PNG to the clipboard.
+- `price-toggle.js` hides the purchase sidebar, sticky purchase bar and price elements when toggled from the popup or keyboard. The setting lasts for the current browser tab session.
+- `popup-bridge.js` connects the popup to the active Udemy tab.
 - `style.css` styles the small confirmation message.
 
 Some protected video streams can block frame capture. In that case, Firefox will show “Could not copy screenshot.”

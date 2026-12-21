@@ -1,8 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Udemy Left-Hand Controls",
-  "version": "1.2",
+  "version": "1.4",
   "description": "Persistent custom left-hand keyboard shortcuts for the Udemy video player.",
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Udemy Controls", "default_icon": "icon-32.png" },
+  "permissions": ["activeTab"],
   "content_scripts": [
     {
       "matches": [
@@ -11,7 +14,9 @@
       "match_about_blank": true,
       "all_frames": true,
       "js": [
-        "content.js"
+        "price-toggle.js",
+        "content.js",
+        "popup-bridge.js"
       ],
       "run_at": "document_end"
     }
